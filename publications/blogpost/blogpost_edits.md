@@ -27,13 +27,13 @@ _The [paper](https://arxiv.org/abs/2601.03220) and the [code](https://github.com
 2. **Total information does not depend on prediction order.** Yet language-model loss can differ when text is modelled forward or in reverse. A description that exists mathematically may be much harder for a particular model to use in one order.
 3. **Likelihood modelling targets the data distribution.** This is sometimes taken to mean that a model can only reproduce the generating procedure. Yet assigning probabilities to observations can require inference that the generator never performs.
 
-These are not contradictions of classical theorems. An improvement in model capabilities does not imply an increase in Shannon entropy, and matching a distribution does not uniquely determine an algorithm. The issue is that a bounded observer may be unable to use every regularity that exists mathematically. This also matters for data selection: datasets of the same size can yield models with different downstream performance.
+<p class="review-note" lang="ru" style="color: #b42318;">кто именно так понимает distribution matching? Если ссылки нет то в третьем пункте можно сразу задать вопрос: что предсказателю приходится вычислять, если генератору уже известно скрытое состояние?</p>
 
-<p class="review-note" lang="ru" style="color: #b42318;">«Sometimes taken to mean» просит ссылки. Можно сформулировать третий парадокс как вопрос: какие вычисления нужны предсказателю, если генератор уже знает скрытое состояние?</p>
+These are not contradictions of classical theorems. An improvement in model capabilities does not imply an increase in Shannon entropy, and matching a distribution does not uniquely determine an algorithm. The issue is that a bounded observer may be unable to use every regularity that exists mathematically. This also matters for data selection: datasets of the same size can yield models with different downstream performance.
 
 The rest of the post follows that distinction. We first define the two classical quantities, then show why computation creates the three apparent tensions. Only after that do we introduce epiplexity as a measure relative to a bounded observer and explain how the paper estimates it.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Дай идею двухчастного кода уже здесь. Дальше таблица и три подраздела снова объясняют те же парадоксы. Я бы оставил один проход.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">В целом разбор аккуратный. Хорошо что ты прямо говоришь, где оценка эвристическая и чего нельзя вычитать из кривой обучения. Главная правка - структура. В конце вступления обещан маршрут «классика -> парадоксы -> эпиплексия», но парадоксы уже появились выше и ещё вернутся после определений. Я бы оставил короткую затравку, сразу объяснил двухчастный код (и откуда он берётся в MDL), а потом разбирал каждый парадокс один раз с его примером и результатом.</p>
 
 * * *
 
@@ -47,9 +47,9 @@ $$
 
 For every binary prefix code, the expected code length is at least $$H(X)$$; block codes can approach this lower bound per sample. The **Kolmogorov complexity** $$K(x)$$ of one realised string $$x$$ is the length of the shortest self-delimiting program that makes a fixed prefix-free universal Turing machine $$\mathcal{U}$$ output $$x$$ and halt ([Li and Vitányi, 2008](#ref-livitanyi2008)).
 
-The distinction is easiest with two examples. A uniform draw has high uncertainty before it is observed, and a typical realized draw also has high Kolmogorov complexity. An alternating string can be completely determined by a short rule once its length is known, even though a distribution that chooses between two alternating strings still has one bit of entropy.
+<p class="review-note" lang="ru" style="color: #b42318;">Здесь лучше определиться всек таки: realized или realised )</p>
 
-<p class="review-note" lang="ru" style="color: #b42318;">«Once its length is known» стоит привязать к K(x|n). Если длина заранее неизвестна, её тоже нужно задать.</p>
+The distinction is easiest with two examples. A uniform draw has high uncertainty before it is observed, and a typical realized draw also has high Kolmogorov complexity. An alternating string can be completely determined by a short rule once its length is known, even though a distribution that chooses between two alternating strings still has one bit of entropy.
 
 Entropy therefore describes uncertainty in a distribution, whereas Kolmogorov complexity describes the shortest effective description of one outcome. Neither quantity says whether a particular learner can discover a reusable pattern within a finite compute budget.
 
@@ -103,13 +103,11 @@ Likelihood training aims to match the distribution of the data. If the model cla
 
 Consider a mystery story. The author chooses the culprit first, then writes clues consistent with that choice. The author does not have to solve the mystery. A model predicting the name of the culprit before the reveal faces a different task: only the clues are available, so it must assign probabilities to possible culprits from the evidence. Successful prediction can require inference that was unnecessary during generation. This is **induction**: inference about unobserved variables from observations.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Чтобы пример не слился с парадоксом про порядок, подчеркни, кто что знает: автору известен преступник, у предсказателя есть только улики.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">тут после раздела про порядок я сначала прочитал его как ещё один пример перестановки. Тут важнее, кто что знает: автору известен преступник, у предсказателя только улики. Я думаю на в этом примере можно обойтись без длинного вывода через KL.</p>
 
 The two procedures can represent the same distribution of stories. What differs is which information is available when a computation is performed. Matching a distribution fixes probabilities, but does not specify an algorithm for calculating them. With unlimited computation, a predictor might enumerate possible hidden states. With a restricted budget, it may need to learn another procedure for inference. The paper investigates this possibility empirically; distribution matching alone is not a general theorem that the predictor must have greater program length than the generator.
 
 The objective makes the distinction precise. Let $$Y\sim Q$$ and let $$P$$ be a candidate probability model. Add and subtract $$-\log_2 Q(Y)$$ in the expected loss:
-
-<p class="review-note" lang="ru" style="color: #b42318;">Разложение через KL можно сократить до одной формулы. Главное здесь — зачем модели нужна вероятность развязки при данных уликах.</p>
 
 $$
 \begin{aligned}
@@ -151,7 +149,7 @@ The quantity built from this restriction is **epiplexity** (from *epistemic comp
 
 The input flag selects one of two routines in the same program. Evaluation receives a supplied observation; sampling receives random bits. Both routines must implement the same distribution $$P$$. A function $$T$$ is time-constructible if $$\mathcal{U}$$ can compute $$T(n)$$ from $$n$$ within $$O(T(n))$$ steps.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Объясни, зачем требуются оба режима. Как раз в примере с детективом легко сгенерировать историю и труднее оценить вероятность уже увиденной.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Зачем требовать оба режима? Тут просится связка с детективом: написать историю и оценить вероятность уже написанной истории — разные задачи.</p>
 
 For example, an autoregressive network with fixed parameters $$\theta$$ supplies conditional probabilities $$p_\theta(x_j\mid x_{<j})$$. For evaluation, give it the observed prefixes and multiply those probabilities:
 
@@ -165,8 +163,6 @@ For sampling, draw the first symbol from $$p_\theta(x_1)$$, then draw each next 
 
 A program in $$\mathcal{P}_T$$ gives a **two-part code** for data. First transmit the program describing a useful model; then transmit the residual data using that model. Arithmetic coding of $$x$$ with a model $$P$$ has ideal length $$-\log_2 P(x)$$ bits, up to coding overhead. The best program under the time bound splits the information in $$X$$ into a model part and a residual part.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Здесь просится ссылка на двухчастный MDL. Разбиение на модель и остаток уже есть в MDL, а здесь появляется лимит времени.</p>
-
 > **Definition 2** (epiplexity and time-bounded entropy; Def. 8 of the paper). For a random variable $$X$$ on $$\{0,1\}^n$$, let
 >
 > $$
@@ -177,7 +173,7 @@ A program in $$\mathcal{P}_T$$ gives a **two-part code** for data. First transmi
 
 The sum $$\mathrm{MDL}_T(X):=S_T(X)+H_T(X)$$ is the minimum description length (MDL) of $$X$$ under the bound. Epiplexity is the model part of this code: the bits of structure the observer has to keep in order to predict well. Time-bounded entropy is the data part: the bits that remain unpredictable even for the best model the observer can run.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Уточни «best model»: её выбирают по сумме двух частей. Более длинная программа может снизить log-loss и всё равно проиграть по общей длине.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Здесь модель выбирают по полной длине кода. Модель с меньшим loss вполне может проиграть.</p>
 
 In plain language: **how much of the data can this learner explain with a reusable model, and how much still looks random to it?** The answer changes when the allowed compute or the model family changes.
 
@@ -213,7 +209,7 @@ For image classification, $$X$$ is the image and $$Y$$ its label. The decoder al
 
 Unlike Shannon entropy, these quantities obey no chain rule: in general $$H_T(Y,X)-H_T(X)\ne H_T(Y\mid X)$$. Paradox 2 rests on this asymmetry.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Лучше «цепное правило может нарушаться». Ниже как раз есть пример с односторонней перестановкой.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">«No chain rule» я бы смягчил до «the chain rule can fail». Ниже как раз пример, где оно нарушается.</p>
 
 * * *
 
@@ -237,11 +233,9 @@ A **pseudorandom generator** (PRG; [Blum and Micali, 1982](#ref-blum1982)) stret
 > n-2-n\varepsilon(k)<H_{\mathrm{Poly}}\bigl(G(U_k)\bigr)\le n+c,\qquad S_{\mathrm{Poly}}\bigl(G(U_k)\bigr)\le c+n\varepsilon(k).
 > $$
 
-<p class="review-note" lang="ru" style="color: #b42318;">В определении ε(k) записано для одного теста. Здесь поясни, что в теореме ε(k) ограничивает преимущество всех тестов в рассматриваемом классе.</p>
-
 The Shannon entropy of $$G(U_k)$$ is only $$k$$: there are $$2^k$$ seeds. The polynomial-time Kolmogorov complexity of $$G(U_k)$$ is at most $$k+c$$, because $$G$$ together with the seed is a short program. To a polynomial-time observer, however, the output is as unpredictable as $$n$$ truly random bits and contains no structure. Epiplexity and time-bounded entropy agree with the intuition that pseudorandom numbers are random and nothing more.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Здесь «не более k», как и выше. Равенство требует, чтобы разные сиды давали разные выходы.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Здесь «не более k», как у тебя выше. Если два сида дают один выход, энтропия меньше k и однозначного G⁻¹ нет. В следующем абзаце тогда проще говорить о поиске любого сида, который даёт этот выход. Сам пример с PRG показывает, что трудная обратимость может сделать выход непредсказуемым, почти ничего не добавив к длине модели.</p>
 
 ### Paradox 1: deterministic computation creates information
 
@@ -252,8 +246,6 @@ The Shannon entropy of $$G(U_k)$$ is only $$k$$: there are $$2^k$$ seeds. The po
 > $$
 
 The output of the deterministic map $$G$$ has about $$n-k$$ bits more time-bounded entropy than the input. The time-bounded analogue of the classical bound $$H(f(X))\le H(X)$$ therefore fails. The reason is an asymmetry between $$G$$ and $$G^{-1}$$ that appears only under a time bound: $$K(G^{-1})=K(G)+O(1)$$, while a short program for $$G$$ gives no fast program for $$G^{-1}$$. The authors derive a practical rule for synthetic data: to create new information, use transformations without a simple and efficiently computable inverse.
-
-<p class="review-note" lang="ru" style="color: #b42318;">Что значит G⁻¹, если несколько сидов дают один выход? Лучше сказать «найти подходящий сид». Трудный поиск может дать много остаточного шума при низкой эпиплексичности.</p>
 
 Theorem 2 concerns random information only. Evidence that computation also creates *structure* is empirical: the cellular-automaton experiment below.
 
@@ -273,7 +265,7 @@ For Shannon entropy both sides equal $$H(X,Y)$$. Under a time bound, predicting 
 
 The authors check this with an **elementary cellular automaton** (ECA): a row of binary cells updated in parallel by a rule $$r\in\{0,\dots,255\}$$ that sets each cell from the three cells centred on it. Rule 30 is believed to be one-way ([Wolfram, 2002](#ref-wolfram2002)). The map $$f$$ is 8 updates of rule 30 on $$n$$ cells with periodic boundary. In Figure 2, a transformer trained in the forward order reaches the Shannon entropy of the data; in the reverse order a gap to the Shannon entropy persists.
 
-<p class="review-note" lang="ru" style="color: #b42318;">«Illustrate» точнее, чем «check»: правило 30 на кольце не обязано быть перестановкой. Для языковых моделей это тоже аналогия, а не объяснение разницы между порядками.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Правило 30 на кольце может свести разные состояния к одному, а теорема требует перестановку. Здесь эксперимент иллюстрирует разницу между направлениями.</p>
 
 ![Loss of the forward and reverse order for rule 30 against the number of cells](images/owf-scaling.png)
 
@@ -284,6 +276,8 @@ The authors check this with an **elementary cellular automaton** (ECA): a row of
 > **Theorem 4** (Thm. 10 of the paper). If one-way functions secure against probabilistic polynomial-time algorithms with polynomial advice exist, then some random variables $$X_n$$ on $$\{0,1\}^n$$ have $$S_{\mathrm{Poly}}(X_n)=\Omega(\log_2 n)$$.
 
 This proves that epiplexity can grow without bound. The logarithmic lower bound does not cap the epiplexity of these distributions; it may grow faster. The proof is non-constructive and does not identify a particular distribution realizing the bound.
+
+<p class="review-note" lang="ru" style="color: #b42318;">Здесь потерялось условие теоремы. Добавь «Under this assumption»: речь о существовании односторонних функций с указанной стойкостью.</p>
 
 * * *
 
@@ -299,13 +293,13 @@ $$
 
 Definition 7 bounds evaluation and sampling **separately**, in Turing-machine steps. Sampling does not involve training: after reconstruction, it uses the same weights in a separate call. Each complete program call must finish within $$T(n)$$. Sections 4.1–4.2 and Appendix B.1 instead use a FLOP proxy for reconstructing a model by replaying training and evaluating the target dataset. Section 3 explicitly permits restricting the model class to networks reachable by a specified architecture and optimiser. Connecting this restricted empirical estimate to the exact class $$\mathcal P_T$$ requires normalized finite-binary probabilities and a worst-case runtime bound for both evaluation and sampling, including model reconstruction. The reported FLOP condition accounts for reconstruction plus evaluation; a sampling implementation must also satisfy its own bound.
 
-<p class="review-note" lang="ru" style="color: #b42318;">«Sampling does not involve training» сбивает. Если программа хранит код обучения, в лимит вызова входит и восстановление весов.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Тут противоречие. Если веса восстанавливаются при вызове, время на восстановление входит в лимит и в режиме sampling.</p>
 
 Attention, optimiser updates and coding overheads require separate accounting when they contribute materially.
 
 The authors call $$X$$ the *test dataset*: we choose the training data freely, while $$X$$ is the data whose information we measure.
 
-<p class="review-note" lang="ru" style="color: #b42318;">До этого X — случайная величина, здесь — выборка, которую кодируют. Покажи, что loss на test оценивает остаток для целевого распределения, а кривая на train даёт прокси длины модели конкретного прогона. D и 𝒟 легко спутать, лучше дать им индексы train и eval.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">На этом переходе я потерялся: до этого X было случайной величиной, теперь это тестовая выборка. Здесь стоит прямо связать два расчёта. По кривой обучения прикидывают длину описания модели из конкретного прогона, а по лоссу на отложенных данных - сколько бит эта модель оставляет на кодирование целевых данных. Тогда будет понятно почему в расчёте два размера выборки. С train и eval в индексах два размера было бы проще различить я считаю</p>
 
 Writing out the weights of a trained network overestimates the information in them, particularly for large networks trained on little data. The authors encode the *training process* instead, with the prequential or the requential code.
 
@@ -351,7 +345,7 @@ For a loss curve measured in bits per token, multiply each loss gap by the numbe
 
 This subtraction is a **heuristic**, not a proved bound on the description length of the model. Both code lengths only upper-bound their respective Kolmogorov terms; subtracting upper bounds need not bound their difference. Moreover, the unbounded chain rule does not provide a decoder that runs within $$T$$. Finite-sample estimates need not even be positive.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Уточни, что стоимость общего старта и схемы обучения здесь опущена. В requential ты показываешь её отдельным слагаемым, поэтому разница бросается в глаза.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Куда в этой оценке делись общие настройки и сид? В requential ты их показываешь отдельным слагаемым. Здесь хватит фразы, что стоимость общего старта опущена.</p>
 
 The pre-update loss estimates predictive loss for a fresh i.i.d. example. The final model has already seen those examples; its loss on them can be optimistic. In Appendix B.1, the authors approximate the final-training-data loss using scaled held-out loss, assuming a small generalization gap in their one-epoch experiments. For the adaptive-data experiment, they compute the final-training-data loss directly.
 
@@ -359,7 +353,7 @@ The pre-update loss estimates predictive loss for a fresh i.i.d. example. The fi
 
 The **requential code** ([Qiu et al., 2026](#ref-qiu2026)) reconstructs a student trained on synthetic samples, without transmitting teacher weights or the original data. A *teacher* network $$P^{\mathrm{t}}_i$$ trains on real data. Sender and receiver share a *student* $$P^{\mathrm{s}}_i$$ with identical initial training state, update rule and random seed. At step $$i$$, the seed defines indexed proposals $$Y_i^{(j)}\sim P_i^{\mathrm{s}}$$. A counter-based random generator keyed by the seed, step $$i$$ and proposal index $$j$$ lets the receiver regenerate a proposal directly without producing the earlier proposals.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Укажи происхождение метода при первом упоминании: Finzi et al. вводят его в исходной работе, Qiu et al. позже уточняют границу для длины сообщения.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Метод уже описан у Finzi и соавторов. При первом упоминании можно сослаться на обе работы и сказать, что в этом посте используется уточнённая граница длины сообщения из работы Qiu и соавторов.</p>
 
 The sender uses **relative entropy coding** ([Theis and Ahmed, 2022](#ref-theis2022)) to choose an index $$J_i$$ so that $$\widetilde Z_i=Y_i^{(J_i)}$$ has the teacher distribution $$P_i^{\mathrm t}$$. It transmits a prefix code for $$J_i$$. The receiver decodes the index and regenerates the chosen batch; both copies of the student then apply the same update $$\theta^{\mathrm s}_{i+1}=A(\theta^{\mathrm s}_i,\widetilde Z_i)$$. Repeating these steps reconstructs the final student.
 
@@ -425,13 +419,13 @@ The decoder reconstructs the **student**, without the teacher or the original tr
 
 Across the datasets of the paper the prequential and requential estimates correlate, most closely among datasets of the same kind. The authors recommend the prequential estimate for ranking datasets, especially when the loss curve of an expensive training run already exists. For accurate values they recommend the requential estimate.
 
-<p class="review-note" lang="ru" style="color: #b42318;">«For accurate values» звучит слишком уверенно. Requential даёт код конкретного студента, а близость к глобальному оптимуму неизвестна.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Это рекомендация авторов статьи. Насколько код конкретного студента близок к оптимальному-  неизвестно, поэтому «for accurate values» наверное лучше смягчить.</p>
 
 ### The compute-optimal two-part code
 
 The prequential procedure estimates a model part; the requential procedure constructs a student-model code. The authors estimate the data part $$\mathbb{E}[\log_2 1/P(X)]$$ as the validation loss times $$\mathcal{D}$$. They sweep the model size $$N$$ (width and depth) and the training length $$D$$. Training uses a constant learning rate with an exponential moving average of the weights: each run then gives a whole curve of code length against compute. The lower envelope over all runs estimates $$\mathrm{MDL}_T$$ at every bound $$T$$. Figure 4 shows the construction. At a given $$T$$ the model part of the envelope estimates $$S_T(X)$$; the data part estimates $$H_T(X)$$. The empirical envelope is jagged; the authors smooth it with a lower convex hull.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Объясни огибающую простыми словами: при каждом бюджете берём самый короткий суммарный код из запусков, которые в него уложились. Даже точный код допустимой модели ограничивает сверху сумму, а не Sₜ отдельно.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Это ключевой шаг, а он спрятан в абзаце про перебор размеров. Я бы показал выбор на двух прогонах: у одного в битах модель/остаток — 10/100, у другого — 80/40. Даже если оба уложились в бюджет, выигрывает первый: 110 бит против 120. Поэтому с огибающей сначала считывают лучшую сумму среди испробованных прогонов, а уже потом смотрят, какая её часть пришлась на модель. Глобально оптимальная программа может разложить сумму иначе.</p>
 
 ![Two-part code length against compute for runs of different sizes, with the lower envelope](images/pareto-frontier.png)
 
@@ -461,23 +455,23 @@ Under standard scaling assumptions the authors derive typical trends. Epiplexity
 
 *Values at $$10^{17}$$ FLOPs, our estimates from Figure 5.*
 
+<p class="review-note" lang="ru" style="color: #b42318;">Около нуля в таблице - оценка для этого протокола. В определении зафиксирована универсальная машина: её выбор влияет и на длины программ, и на то, какие программы уложатся в тот же бюджет.</p>
+
 Rules 15, 30 and 54 define programs of equal length and equal running time. Rule 15 is periodic with a simple inverse. The loss saturates quickly; the data contain little information of either kind. Rule 30 is chaotic. The loss makes no progress; the information is maximal and entirely random. Rule 54 is complex but partly predictable. The loss decreases steadily as compute grows; the model extracts millions of bits of structure. [Zhang et al. (2024)](#ref-zhang2024) found that models trained on class IV rules transfer best to downstream tasks, in line with the high epiplexity of rule 54.
 
-<p class="review-note" lang="ru" style="color: #b42318;">При полном X правило 30 детерминировано: H(Y|X) = 0. Почти один бит на токен показывает, как справились эти трансформеры. Прямую симуляцию в этом сравнении не тестировали.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">При известном X правило 30 однозначно задаёт Y, так что обычная условная энтропия равна нулю. Почти бит на токен показывает, как справились эти трансформеры. Это хорошая иллюстрация идеи поста, если назвать, для кого выход выглядит случайным.</p>
 
 ### Emergence: when more compute means less structure
 
 **Setting.** The data are 64 updates of rule 54. A non-looped transformer predicts the final state directly. A looped transformer predicts intermediate states as well, dividing the computation into shorter prediction intervals. Its code accounts for the intermediate tokens; it is trained to approximate the dynamics.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Покажи, что значит «looped» в этом опыте: 16 прогнозов через каждые 4 шага. В код данных входит вся траектория, поэтому её длина даёт верхнюю оценку для кодирования одного финального состояния.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Здесь я споткнулся о «looped». Достаточно сказать, как следующий прогноз использует промежуточные состояния и почему приходится платить за эти токены. Тогда и скачок на графике понятнее: при новом бюджете выигрывает другая модель.</p>
 
 ![Two-part code and epiplexity of looped and non-looped models against compute](images/eca-emergence.png)
 
 *Figure 6. Two-part code and $$S_T$$ against compute in FLOPs for the non-looped and looped models. Source: Fig. 6 of the paper.*
 
 In Figure 6, below about $$10^{15}$$ FLOPs the non-looped model gives the shorter estimated two-part code. Its estimated model part rises with compute. The authors interpret this as learning patterns at a larger scale, such as travelling structures called gliders and their interactions; the plot itself measures code length, not the internal representation. Above that budget, the looped model gives the shorter code, and both the total and the selected model part decrease sharply. These are empirical code estimates, rather than the exact program lengths in the formal definition.
-
-<p class="review-note" lang="ru" style="color: #b42318;">Уточни, что скачок виден при смене победителя: до порога выбирается прямой прогноз, после — модель с промежуточными состояниями.</p>
 
 This is the emergence aspect of Paradox 3: predicting many steps of simple dynamics within a limited budget can favour a model of their large-scale regularities. With enough compute, replaying shorter intervals can become preferable. The example also shows that epiplexity need not increase with $$T$$. The authors describe the fall as uncommon because simulation is feasible here; they expect growth to be more typical for natural data at moderate compute.
 
@@ -518,8 +512,6 @@ In Figure 7, the authors report convergence near the $$h$$-bit baseline, with tr
 
 A second task makes the distinction clearer: the generator samples a sequence using a random Markov transition matrix, then withholds some of that matrix from the predictor. The predictor must use the supplied entries and estimate missing transition probabilities from the sequence. The generator performs no such estimation because it already has the matrix. The authors find a larger estimated model part when both strategies are needed than when the matrix is fully visible or fully hidden ([Section 5.3.1](https://arxiv.org/html/2601.03220v2#S5.SS3.SSS1)).
 
-<p class="review-note" lang="ru" style="color: #b42318;">Расшифруй «both strategies»: брать известные вероятности из матрицы и оценивать недостающие по последовательности.</p>
-
 This distinction also applies beyond autoregressive prediction. For a latent-variable model, sampling can proceed by drawing $$Z$$ and then drawing $$Y$$ given $$Z$$, while likelihood evaluation requires the marginal $$Q(y)=\sum_z Q(y\mid z)Q(z)$$ (an integral for continuous latents). Efficient approximations may use an inference procedure for the posterior of $$Z$$ given $$Y$$. The paper discusses this connection in [Appendix G](https://arxiv.org/html/2601.03220v2#A7).
 
 ### Chess: the order of the data
@@ -534,13 +526,13 @@ This distinction also applies beyond autoregressive prediction. For a latent-var
 
 In Figure 8, at large compute the reverse order gives both higher time-bounded entropy and higher epiplexity; at small compute the gap vanishes. The authors then fine-tune both models on two OOD tasks. On chess puzzles the forward and the reverse order reach the same accuracy. The centipawn task is to predict the advantage of a position, as evaluated by the Stockfish engine, in 9 classes. On this task the reverse order reaches an accuracy of 0.28 against 0.21. Predicting the moves from the final board forces the model to represent the board state. This structure transfers to a task on board states. The reverse order has the higher training loss, yet it gives the more useful model.
 
-<p class="review-note" lang="ru" style="color: #b42318;">«Forces the model» — гипотеза. Улучшение видно на оценке позиции, а на головоломках точность та же. Лучше назвать конкретную задачу и в последней фразе.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Откуда мы знаем, что модель лучше представляет доску? Это одно из возможных объяснений. В последней фразе лучше снова назвать оценку позиции: на головоломках выигрыша нет.</p>
 
 ### Natural data: text, chess and images
 
 **Setting.** Three datasets of $$\mathcal{D}=5\times10^9$$ tokens each. OpenWebText is English web text with one token per character; CIFAR-5M consists of $$32\times32$$ greyscale images with one token per pixel. The authors train transformers of up to 160 million parameters with the requential code, under the bound $$T=6\times10^{18}$$ FLOPs.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Добавь Lichess в список: два порядка дают две строки таблицы. CIFAR-5M — синтетические RGB-изображения, которые в опыте перевели в серый. И отметь расхождение в источнике: 1B в подписи к Fig. 8a, 5B в §6.2.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">В списке потерялся Lichess. CIFAR‑5M — синтетические изображения, в опыте их перевели в оттенки серого. Число токенов перед таблицей стоит ещё раз сверить с источником.</p>
 
 ![Epiplexity and time-bounded entropy of OpenWebText, chess and CIFAR-5M](images/natural-epi-stacked.png)
 
@@ -557,15 +549,17 @@ In Figure 8, at large compute the reverse order gives both higher time-bounded e
 
 In these experiments, estimated epiplexity is a small fraction of the total two-part code length. At the stated token count and compute budget, text has the largest estimated model part; CIFAR-5M has the largest total code length and the smallest model part. More than 99% of its code length is assigned to residual pixel values. This ranking is relative to the tokenisation, model family and compute budget used in the paper; it does not order text and images intrinsically.
 
-<p class="review-note" lang="ru" style="color: #b42318;">По числам, снятым с логарифмического графика, OpenWebText и обратный порядок шахмат выглядят близко. Я бы убрал акцент на том, кто из них первый.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Я бы убрал акцент на первом месте текста. По числам, снятым с логарифмического графика, текст и обратный порядок шахмат близки.</p>
 
 Published scaling laws give the same ordering: extrapolated to $$T=10^{25}$$ FLOPs and $$10^{12}$$ tokens, they place language first and pixel images last. Epiplexity also agrees with a result on data selection. Adaptive data optimisation ([Jiang et al., 2025](#ref-jiang2025)) reweights data domains during pretraining; the data it selects have higher prequential epiplexity than natural sampling, along with better downstream accuracy.
 
-<p class="review-note" lang="ru" style="color: #b42318;">Дай ссылку на §6.3 и приложение C.9. Про ADO достаточно сказать, что в этом опыте выросли и прокси, и качество. Отдельный вклад эпиплексичности здесь не измеряли.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">Откуда экстраполяция к 10²⁵ FLOPs и 10¹² токенам? Тут просится ссылка на расчёт. В опыте с ADO выросли и прокси, и качество. Вклад эпиплексичности отдельно не оценивали.</p>
 
 * * *
 
 ## Limitations
+
+<p class="review-note" lang="ru" style="color: #b42318;">Перед ограничениями не хватает перехода от теорем к графикам. Теоремы про полиномиальное время, а на графиках сравниваются конкретные трансформеры с бюджетом во FLOPS. Это лучше сказать один раз прямо</p>
 
 The paper has two direct limitations:
 
@@ -574,7 +568,7 @@ The paper has two direct limitations:
 
 The released code and experiments add two practical limits:
 
-<p class="review-note" lang="ru" style="color: #b42318;">В ограничения стоит добавить токенизацию. Сравнение посимвольного текста и пикселей относится именно к этим представлениям.</p>
+<p class="review-note" lang="ru" style="color: #b42318;">В список условий сравнения добавь токенизацию. Посимвольный текст и пиксели сравниваются именно в этих представлениях.</p>
 
 - Every estimate depends on the architecture, optimiser, bound $$T$$ and evaluation size $$\mathcal D$$. Comparing datasets requires a common observer and protocol. Comparing architectures treats the observer as the experimental variable and requires common data, evaluation criteria and compute accounting.
 - All experiments use transformers.
@@ -584,8 +578,6 @@ The released code and experiments add two practical limits:
 ## Conclusion
 
 Epiplexity is the model part of the shortest two-part description available under a time bound. This restriction permits phenomena excluded by the corresponding unbounded statements: deterministic computation can increase the time-bounded quantities, prediction order can matter, and prediction can require a more elaborate model than generation. The empirical procedures approximate the model part using cumulative excess prequential loss or a requential student code, then select a model by total description length. The ranking of datasets is therefore relative to the specified observer and budget.
-
-<p class="review-note" lang="ru" style="color: #b42318;">Хорошее место для короткого итога: что доказано при полиномиальном бюджете, что увидели у трансформеров при конкретных FLOPs и что оценивали по эвристике. Вывод про более сложное предсказание сформулируй так же осторожно, как в примере с детективом.</p>
 
 For machine learning, predictive loss and estimated model description length provide complementary measurements. Two datasets with the same final loss can yield different model parts. Epiplexity is therefore a candidate criterion for data selection, while transfer performance must still be evaluated on the intended downstream tasks.
 
