@@ -9,6 +9,17 @@ and GIFT-Eval evaluation, and tests epiplexity-based measurements as selection
 signals. The current experiments use a small Moirai model. The project repository is
 `intsystems/Epiplexity <https://github.com/intsystems/Epiplexity>`_.
 
+Generate two series on CPU
+--------------------------
+
+.. code-block:: bash
+
+   python -m pip install git+https://github.com/intsystems/Epiplexity.git
+   python -c "from episynth.generators import Chaotic; print(Chaotic(length=64).generate([0, 1]).shape)"
+
+The result is ``(2, 64)``, one row of 64 observations per seed.
+See :doc:`installation` for development and test commands.
+
 .. toctree::
    :maxdepth: 2
    :caption: Getting started

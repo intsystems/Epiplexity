@@ -1,6 +1,6 @@
 ---
 edit: true
-title: "episynth: Testing Which Synthetic Time Series Teach Useful Structure"
+title: "Can a Learning Curve Pick a Time-Series Generator?"
 lang: en
 date: 2026-10-21
 read_time: 10
@@ -94,6 +94,9 @@ $$
 
 Here, `total_bits` is the accumulated predictive cost, `data_part_bits` is the endpoint residual estimate, and `model_part_bits` is the signed excess. `n_windows` records the budget. A high, flat loss curve can have little excess, whereas a sustained loss decrease creates a larger area.
 
+For example, suppose two batches of two windows cost 10 and 6 bits, respectively, when scored before their updates.
+If the final model averages 3 bits per held-out window, the four-window endpoint cost is 12 bits and the excess is 4 bits.
+
 **The excess is a structural proxy, not an exact computation of formal epiplexity or a guarantee of useful transfer.** It depends on architecture, optimizer, data order, budget, and endpoint choice. We retain negative values rather than clipping them. Because forecasts use continuous densities, the bit-valued outputs are density-based measurements; producing a literal encoded file would additionally require quantization and a codec. Keep units and dequantization consistent across comparisons.
 
 ## Train a model and obtain the estimate
@@ -156,7 +159,21 @@ The library provides the following measurement methods. See the [measurement con
 | Predictive V-information | Measure the predictive benefit of observing context | Implemented as `v_information`: reports paired test loss reduction and its standard error in bits per forecast window |
 
 The [meeting notebook] runs all three estimators on CPU.
-Its archived figures pair the original forecaster’s CRPS ratio with V-information at 2M and 40M training windows and with estimated requential KL at 2M windows.
+In the requential example it encodes 64 indices, decodes them from the shared initialization, and checks both raw and EMA weights against the encoder checkpoint.
+The saved example used 173 payload bits and three padding bits, for a 22-byte file.
+Direct mode reports estimated KL and estimated coding overhead and writes no index file.
+
+To measure the benefit of context on CPU, run the following from the repository root:
+
+```bash
+python -m episynth.train --config experiments/demos/v_information.json --out runs/v_information_cpu
+python -c "import json; r=json.load(open('runs/v_information_cpu/estimator_result.json')); print(r['v_information_bits_per_window'], r['standard_error_bits_per_window'])"
+```
+
+The report example printed `0.0 0.0` (gain and standard error, in bits per window).
+Validation selected the context-free predictor for both roles, so every paired test loss difference was zero.
+
+The notebook’s archived figures pair the original forecaster’s CRPS ratio with V-information at 2M and 40M training windows and with estimated requential KL at 2M windows.
 
 [meeting notebook]: https://github.com/intsystems/Epiplexity/blob/main/experiments/demos/demo_estimators.ipynb
 
@@ -179,7 +196,7 @@ Our [research article](https://github.com/intsystems/Epiplexity/blob/main/public
 
 The main score is sample-based CRPS, which evaluates forecast distributions. We divide each configuration's score by seasonal naive and take their equally weighted geometric mean. **Lower is better; below one beats the baseline.** Selected results show why both the training measurement and downstream evaluation matter:
 
-| Prior | Area, 2M | CRPS ratio, 2M | Area, 40M | CRPS ratio, 40M |
+| Prior | Area (million nats), 2M | CRPS ratio, 2M | Area (million nats), 40M | CRPS ratio, 40M |
 | :-- | --: | --: | --: | --: |
 | KernelSynth | 68.4 | **0.678** | 926.1 | **0.639** |
 | ETS | 26.7 | 0.731 | 138.6 | 0.717 |

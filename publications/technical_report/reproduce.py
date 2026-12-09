@@ -29,6 +29,14 @@ def write_check_summary(result):
     if ungrouped:
         raise ValueError(f"No report group for tests in {', '.join(sorted(ungrouped))}")
     lines = ["% Generated from test_results.json by reproduce.py."]
+    platform = {"win32": "Windows", "linux": "Linux", "darwin": "macOS"}.get(
+        result["platform"], result["platform"]
+    )
+    lines.extend([
+        rf"\newcommand{{\ChecksPlatform}}{{{platform}}}",
+        rf"\newcommand{{\ChecksPassed}}{{{result['counts']['passed']}}}",
+        rf"\newcommand{{\ChecksSkipped}}{{{result['counts']['skipped']}}}",
+    ])
     for group, modules in CHECK_GROUPS.items():
         counts = Counter(status for module, status in cases if module in modules)
         failed = counts["failure"] + counts["error"]

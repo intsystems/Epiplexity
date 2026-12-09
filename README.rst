@@ -81,6 +81,18 @@ Repository layout
     pyproject.toml     package metadata (name = episynth)
     README.rst         this file
 
+Try the generator on CPU
+========================
+
+From the repository root:
+
+.. code-block:: bash
+
+    uv sync --locked --extra dev
+    uv run --no-sync python -c "from episynth.generators import Chaotic; print(Chaotic(length=64).generate([0, 1]).shape)"
+
+The two seeds produce an array of shape ``(2, 64)``.
+
 Development
 ===========
 

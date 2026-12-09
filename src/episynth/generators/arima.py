@@ -1,10 +1,4 @@
-"""SARIMA-like processes with original or corrected coefficient selection.
-
-By default, the original Mix generator, Don't Pick, is stored stream, including
-the orientation
-error of the polynomial. Corrected selection is activated explicitly:
-coefficient_mode="corrected".
-"""
+"""SARIMA-like generators with historical and corrected coefficient selection."""
 
 from typing import Literal
 
@@ -21,15 +15,10 @@ _TRIES = 100
 
 
 def _roots_outside(poly: np.ndarray, *, lag_order: bool = False) -> np.ndarray:
-    """All the roots of the `(m, k+1)` polynomial package are larger than 1,05.
+    """Check the 1.05 root-radius threshold for each polynomial in the batch.
 
-    The first coefficient is 1. In the initial mode, the coefficients go down
-    in degrees, as in
-    `np.roots`. In `lag_order=True`, they go up in degrees: check the inverse
-    roots inside the
-    circle of the radius 1 / 1,05. This avoids dividing into the last
-    coefficient, which can be
-    zero. The roots are considered a packet accompanying matrix.
+    Legacy coefficients are in descending powers. For lag-order coefficients,
+    the companion matrix gives reciprocal roots, so the bound is 1 / 1.05.
     """
     m, k1 = poly.shape
     k = k1 - 1
@@ -49,24 +38,10 @@ def _sample_coeffs(
     sign: float,
     coefficient_mode: str = "legacy",
 ) -> np.ndarray:
-    """The coefficients are AR (`sign=-1`) or MA (`sign=+1`) with a given root
-    selection.
+    """Draw AR (sign=-1) or MA (sign=+1) coefficients.
 
-    Legacy repeats the error of the original: the polynomial z**k +
-    sign*a[0]*z**(k-1) + ... the
-    product of the root modules is equal to |a[-]1]| <= 0,8Therefore, all roots
-    cannot have a
-    module. 1,05: 100 Candidates are always rejected and U(-)0,3; 0,3)**k.
-    Corrected checks the lag
-    polynomial 1 + sign*sum(a[j]*z**(j+1) After 100 Failures of the same small
-    spare vector are
-    guaranteed at k <= 3because
-    0,3 * (1,05 + 1,05**2 + 1,05**3) < 1.
-
-    Candidates are played in a block with the return of the generator state in
-    order to maintain the
-    order of random numbers of line selection until the first successful
-    candidate.
+    Check candidates in a batch, then advance the RNG only through the first
+    acceptance, or through all candidates before drawing the fallback.
     """
     state = rng.bit_generator.state
     block = rng.uniform(-0.8, 0.8, size=(_TRIES, k))
@@ -98,37 +73,23 @@ def _sample_ma(
 
 
 class ARIMA(Generator):
-    r"""ARIMA(p, d, q) with random orders and, with probability 0,3, seasonal
-    terms.
+    """Generate an ARIMA series with random orders and optional seasonal terms.
 
-    Orders :math:`p, q \in \{0..3\}`, :math:`d \in \{0, 1, 2\}`In mode.
-    `legacy` vectors AR/MA,
-    including seasonal ones, are actually uniform from
-    :math:`[-0{,}3;\,0{,}3]^k`Inherited error in
-    the order of coefficients rejects everything 100 This mode saves the
-    published series down to
-    the bit. `corrected` candidates from :math:`[-0{,}8;\,0{,}8]^k` are
-    accepted if the roots of the
-    lag AR/MAThe polynomials lie outside the radius circle. 1,05 (stationarity)
-    ARreversibility
-    MAafter 100 It's obviously a different distribution of the generator.
-    Seasonal from :math:`\{4,
-    7, 12, 24, 52\}` seasonally AR and MA First order and seasonal difference.
-    ARMA counted 500
-    Acceleration points are longer than a row, then the tail of the desired
-    length is taken; at
-    :math:`d = 2` The distribution does not depend on the length of the series.
-    Recursion is
-    considered a packet in rows, elementally the same operations as the
-    original. `exact` regimes
-    coincide with one `coefficient_mode`Reproduction of the original generator
-    is provided only for
-    `legacy`.
+    AR and MA orders range from zero to three, and the integration order
+    ranges from zero to two. With probability 0.3 the generator samples
+    seasonal orders of zero or one and a period of 4, 7, 12, 24, or 52.
+    It simulates 500 extra points and returns the final requested segment.
 
     Args:
-        length: The length of the row.
-        coefficient_mode: `legacy` saves the original series; `corrected`
-            corrects the selection of coefficients.
+        length: Number of observations per series.
+        coefficient_mode: The default, ``legacy``, preserves the historical
+            seeded series. Its polynomial coefficient order causes all 100
+            candidates to fail the root test, so each coefficient is drawn
+            uniformly from [-0.3, 0.3]. In ``corrected`` mode, candidates
+            are drawn uniformly from [-0.8, 0.8]. The first vector whose lag
+            polynomial roots all have modulus greater than 1.05 is accepted
+            (stationary AR or invertible MA). After 100 failures, this mode
+            also draws each coefficient uniformly from [-0.3, 0.3].
     """
 
     name = "arima"

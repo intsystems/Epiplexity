@@ -62,6 +62,11 @@ Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy\\
 {\color{reportrule}\hrule height 0.5pt}
 \vspace{7pt}
 
+\textbf{Abstract.}
+We compare synthetic time-series generators using prequential coding, requential coding, and predictive $\mathcal V$-information.
+Across eleven generators, the prequential measure gave little guidance about which pretrained forecaster would perform best on real series at either training budget.
+\href{https://github.com/intsystems/Epiplexity}{Project repository.}
+
 \section{Choosing a generator for pretraining}\label{sec:scope}
 Suppose you can afford to train a forecaster on two million synthetic
 examples. Should you train on repeating waves from Waveform or on curves
@@ -87,11 +92,6 @@ training procedure, so it depends on how quickly that learner improves.
 Whether the acquired regularities help on real series is a question we can
 test separately.
 
-We work through the calculation on Waveform, then compare eleven generators
-by both their training measurements and their real forecasting scores. At
-the two budgets we studied, the prequential proxy alone gave little
-guidance about which generator would transfer best.
-
 For a comparison of your own, choose the target series and forecast horizon
 first. Train on each candidate under the same settings, record its excess
 loss, then score the frozen models on the same target windows. Repeating
@@ -116,27 +116,22 @@ python -m episynth.train --config publications/technical_report/examples/prequen
 \end{lstlisting}
 
 \subsection{What the area measures}\label{sec:prequential}
-For each window $i$, the model assigns a density to the observed target
-before training on that batch. Its negative log-likelihood (NLL), $\ell_i$,
-is smaller when the model assigns a higher density. After training, we score
-the final model on 128 fresh Waveform windows to estimate its average loss
-$\bar\ell_f$. Using natural logs gives losses in nats. Dividing by $\ln 2$
-converts them to bits. For $N$ training windows the library returns
+Before updating on a batch, the model scores each target window $i$ by its negative log-likelihood $\ell_i$ in nats.
+We estimate the final model's mean loss $\bar\ell_f$ on 128 fresh Waveform windows.
+For $N$ training windows, dividing by $\ln 2$ gives the costs in bits.
 \begin{equation}
  L=\frac{\sum_{i=1}^{N}\ell_i}{\ln 2},\qquad
  H=\frac{N\bar\ell_f}{\ln 2},\qquad S=L-H .
  \label{eq:area}
 \end{equation}
-$L$ is the cost accumulated while learning. $H$ is what the same number
-of windows would cost at the final loss rate. Here their difference $S$
-is 1,484.53 bits, or about 5.80 extra bits per training window.
-Figure~\ref{fig:demo} shows how the difference builds up. Two learners
-with the same final loss can have different areas if one takes longer to
-reach it.
+Training costs $L$ bits.
+At the final loss rate the same number of windows would cost $H$ bits.
+The excess $S$ is 1,484.53 bits, or 5.80 bits per window.
+Figure~\ref{fig:demo} shows how excess loss accumulates at each budget.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=.88\linewidth]{figures/demo_loss.pdf}
+\includegraphics[width=.84\linewidth]{figures/demo_loss.pdf}
 \caption{Waveform at two budgets. In each upper panel the dashed line is the
 final held-out loss. Batches above it add to the cumulative excess below,
 and batches below it subtract. The archived curve averages 80 groups for
@@ -154,6 +149,11 @@ print(PrequentialEstimator(variant="ema").from_run_dir(run)["model_part_bits"])
 \path{total_bits} and \path{data_part_bits} give $L$ and $H$. A negative
 $S$ is possible. Encoding actual observations would also require a specified
 precision and a lossless codec. \repolink{src/episynth/estimators/prequential.py}{Estimator source.}
+
+Score the checkpoint on GIFT-Eval's M4 hourly series using eight-point patches.
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily]
+python -m episynth.evaluation.run --model moirai --data "$GIFT_EVAL_DIR" --checkpoint build/report_demo/prequential/ckpt_1.pt --patch-size 8 --context-max 32 --horizon-max 64 --device cpu --configs m4_hourly --out build/report_demo/eval_m4_hourly
+\end{lstlisting}
 
 \clearpage
 \section{What did the forecaster learn?}\label{sec:methods}
@@ -209,9 +209,10 @@ python -m episynth.train --config experiments/demos/requential.json --out build/
 \end{lstlisting}
 The CPU demo used 32 real windows and 32 sampled horizons. It estimated a
 total KL of 7.66 bits per student (Monte Carlo standard error 5.62 bits).
-The estimated coding overhead was a separate 191.16 bits. Direct mode
-reports those estimates. The finite ordered random coding mode
-(\texttt{orc}) also writes the indices a decoder can replay.
+The estimated coding overhead was a separate 191.16 bits.
+Direct mode reports estimates only.
+Finite ordered random coding (\texttt{orc}) writes indices that a decoder replays.
+The \repolink{experiments/demos/demo_estimators.ipynb}{CPU notebook} checks the recovered weights and counts payload and padding separately.
 \repolink{doc/source/measurements.rst}{Measurement guide.}
 
 These quantities guide different follow-up experiments. For example, if a
@@ -269,7 +270,7 @@ ETS and Chaotic gained almost equally from context (403 and 402 bits per window)
 were 0.717 and 1.285. All full-set intervals in Table~\ref{tab:coding-transfer}
 include zero. Removing Chaotic and Waveform after inspecting the data gave
 $\rho=-0.82$ for the 40M prequential area (interval $[-1.00,-0.28]$).
-That result describes the nine retained generators.
+The stronger association describes those nine generators and does not establish a selection rule for new generators.
 \repolink{publications/article/main.pdf}{Companion analysis.}
 
 \clearpage
@@ -421,7 +422,7 @@ Requential & Cumulative KL (Monte Carlo SE), bits & 7.66 (5.62)\\
 \begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\caption{Test coverage and outcomes in the recorded CPU suite.}
+\caption{Recorded CPU suite (\ChecksPlatform, \ChecksPassed{} passed, \ChecksSkipped{} skipped).}
 \label{tab:test-coverage}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{27mm} >{\raggedright\arraybackslash}X rrr@{}}
 \toprule
@@ -466,9 +467,9 @@ and score ratios. \testlink{evaluation}{Evaluation},
 \end{table}
 
 \subsection{Platform and artifact requirements}
-Tests that exercise sweep locking and publication of checkpoints need POSIX.
-Set \path{GIFT_EVAL_DIR} for the window-indexing check or
-\path{MOIRAI_SMALL_DIR} for the Moirai-Small likelihood check.
+Three tests exercise POSIX file locking.
+The report runner clears both external asset paths.
+For the full suite on Linux, set \path{GIFT_EVAL_DIR} to the dataset and \path{MOIRAI_SMALL_DIR} to the checkpoint directory, then run pytest directly.
 \repolink{publications/technical_report/data/test_results.json}{Recorded platform and skip reasons.}
 \begin{lstlisting}
 python -m pytest tests/episynth -q -rs
@@ -476,10 +477,7 @@ python -m pytest tests/episynth -q -rs
 
 \clearpage
 \section{Evaluating your own generator}\label{sec:extensions}
-Train on each candidate as in Section~\ref{sec:run}. With a GIFT-Eval
-snapshot, score each final checkpoint using \texttt{episynth.evaluation.run}
-and compare its per-task \path{summary.csv} to the seasonal baseline.
-\repolink{src/episynth/README.md}{Checkpoint evaluation commands.}
+Train each generator under the same settings, then use the M4 hourly command in Section~\ref{sec:waveform-example} to compare its forecasts with the seasonal baseline.
 \lstset{basicstyle=\footnotesize\ttfamily,aboveskip=5pt,belowskip=5pt}
 \subsection{Register a generator}
 For a source outside the registry, implement \texttt{\_batch(seeds)} with

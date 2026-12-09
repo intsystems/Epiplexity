@@ -34,13 +34,23 @@ correlation table with the research article.
 
 ## Reproduce the measurements and validation
 
-Use Python 3.10 or newer. From the repository root:
+The published CPU examples used 64-bit Windows, Python 3.12.13, and PyTorch 2.8.0+cpu.
+The project’s development lock currently selects a different PyTorch version.
+The [Windows CPU requirements] pin the report dependencies and their transitive versions for a fresh installation.
+The original run recorded only a subset of the installed versions in [data/example_results.json](data/example_results.json).
 
-```console
-python -m pip install -e ".[dev]"
-python -m pip install -r publications/technical_report/requirements.txt
-python publications/technical_report/reproduce.py
+From the repository root in PowerShell, with Python 3.12.13 and uv installed:
+
+```powershell
+uv venv --python 3.12.13 .venv-report
+uv pip sync --python .venv-report/Scripts/python.exe --torch-backend cpu publications/technical_report/requirements-win-cpu.txt
+uv pip install --python .venv-report/Scripts/python.exe --no-deps -e .
+.venv-report/Scripts/python.exe publications/technical_report/reproduce.py
 ```
+
+[Windows CPU requirements]: requirements-win-cpu.txt
+[GIFT-Eval]: https://huggingface.co/datasets/Salesforce/GiftEval
+[Moirai-Small]: https://huggingface.co/Salesforce/moirai-1.1-R-small
 
 The [example runner](run_examples.py) uses the [prequential](examples/prequential.json),
 [requential](../../experiments/demos/requential.json), and
@@ -50,12 +60,34 @@ saved vectors, requential KL and overhead totals from per-step records, and
 the OU reference at two quadrature resolutions. The CPU run directories are
 under `build/report_demo`.
 
-The reproduction script runs the [library tests](../../tests/episynth/) and
-regenerates the three report figures. Add `--skip-checks` to retain the
-recorded test outcomes while refreshing the examples and figures. Tests for
-POSIX file locks and staged fits run on Linux and are skipped on Windows.
-To run the two external integration checks, supply `GIFT_EVAL_DIR` or
-`MOIRAI_SMALL_DIR` as appropriate and invoke `pytest tests/episynth` directly.
+The reproduction script runs the CPU suite with both external asset variables cleared, then regenerates the three report figures.
+Use `--skip-checks` to keep the recorded test outcomes while refreshing examples and figures.
+The published Windows run had 334 passes and five skips.
+Three checks require POSIX file locking, one requires the GIFT-Eval snapshot, and one requires Moirai-Small weights.
+
+For the full suite, use Linux with the development environment installed.
+The integration checks read `m4_hourly` and `bizitobs_l2c/H` from [GIFT-Eval] and `model.safetensors` from [Moirai-Small].
+
+```bash
+export GIFT_EVAL_DIR=/path/to/GiftEval
+export MOIRAI_SMALL_DIR=/path/to/Moirai-Small  # contains model.safetensors
+uv run --no-sync pytest tests/episynth -q -rs
+```
+
+## Evaluate the demo checkpoint on CPU
+
+After the prequential example finishes, run the following from the repository root with the GIFT-Eval snapshot available:
+
+```bash
+python -m episynth.evaluation.run --data "$GIFT_EVAL_DIR" --model moirai \
+    --checkpoint build/report_demo/prequential/ckpt_1.pt --weights ema \
+    --patch-size 8 --context-max 32 --horizon-max 64 --device cpu \
+    --configs m4_hourly --out build/report_demo/eval_m4_hourly
+```
+
+The evaluator writes one configuration row to `build/report_demo/eval_m4_hourly/summary.csv`.
+This checkpoint accepts eight-point patches and at most 16 tokens.
+The command uses four context tokens and eight forecast tokens, enough to score the 48-point M4 hourly horizon.
 
 | Artifact | Evidence |
 | --- | --- |

@@ -45,8 +45,8 @@ def build(name: str, **config: object) -> EpiplexityEstimator:
     """Creates an estimator by name.
 
     Args:
-        name: The key's in the register.
-        config: Algorithm Designer Arguments (``**config``)
+        name: Registered estimator name.
+        config: Keyword arguments for the estimator constructor.
 
     Returns:
         An instance of the estimator.

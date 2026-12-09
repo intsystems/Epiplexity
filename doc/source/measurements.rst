@@ -106,7 +106,7 @@ proposals regenerated from shared randomness. The reference is
 `Qiu et al. (2026) <https://arxiv.org/abs/2607.11883>`_.
 
 **CPU example.** The example uses a one-layer Moirai with a Student-t head, four-point horizons, and a budget of 32 real waveform windows.
-Set ``RUN_ROOT`` to your experiment storage directory.
+Export ``RUN_ROOT`` as the path to your experiment storage directory.
 
 .. code-block:: bash
 
@@ -126,11 +126,30 @@ The result records the validation loss before projection, the final recovery los
 **Estimated length.** Each observed horizon is one message.
 ``estimated_kl_bits`` sums signed Monte Carlo log likelihood ratios over the coded windows and can be negative on a short run.
 Independent teacher draws (``mc_repeats`` per message) estimate each message KL for the nonlinear overhead.
-The plug-in uses the nonnegative part of that mean as :math:`D` and sums :math:`D+2\log_2(1+D)+5.21` in ``plugin_expected_length_bound_bits`.
+The plug-in uses the nonnegative part of that mean as :math:`D` and sums :math:`D+2\log_2(1+D)+5.21` in ``plugin_expected_length_bound_bits``.
 ``estimated_overhead_bits`` reports the sum of the last two terms alone.
 The reported Monte Carlo standard errors use within-message repeat variances for the leading term and a delete-one jackknife for the overhead, conditional on the visited model states.
 Variation across training runs requires independent seeds.
 Finite Monte Carlo sampling gives an estimate of the expected-length bound, without a certified upper bound.
+
+.. list-table:: Requential costs in bits
+   :header-rows: 1
+
+   * - Mode
+     - Estimated KL
+     - Estimated overhead
+     - Payload
+     - Byte padding
+   * - Direct
+     - MC estimate
+     - Plug-in estimate
+     - N/A
+     - N/A
+   * - ORC
+     - MC estimate from teacher draws
+     - Plug-in estimate
+     - Bits encoding the indices
+     - 0–7 bits
 
 **Replay.** Finite ordered random coding uses a fixed pool of student proposals for each horizon.
 The encoder chooses a proposal by its ordered exponential arrival time and likelihood ratio, then writes its one-based Elias-delta index to ``indices.bin``.
@@ -138,15 +157,31 @@ The selected horizons approximate the teacher law, so the encoder uses separate 
 The finite race is Algorithm 4 of `Theis and Yosri (2022) <https://proceedings.mlr.press/v162/theis22a.html>`_.
 Large message KL can require exponentially many proposals.
 
+After the two CLI runs above, run this from the same directory to decode the ORC stream on CPU:
+
 .. code-block:: python
 
+   import json
+   import os
    from pathlib import Path
-   from episynth.estimators import build
 
+   import torch
+   from episynth.estimators import build
+   from episynth.train import build_generator, build_model, load_run_config
+
+   cfg = load_run_config("experiments/demos/requential.json")
+   source = build_generator(cfg.data, cfg.spec.series_length)
+   result = json.loads((Path(os.environ["RUN_ROOT"]) / "orc/estimator_result.json").read_text())
    codec = build("requential", **result["estimator_config"])
    payload = Path(result["artifacts"]["stream"]).read_bytes()
-   raw, ema = codec.decode(initial_model, generator, spec, train, payload,
-                           result["realized_message_bits"], result["message_count"])
+   raw, ema = codec.decode(
+       build_model(cfg.model, cfg.train.init_seed), source, cfg.spec, cfg.train,
+       payload, result["realized_message_bits"], result["message_count"],
+   )
+   saved = torch.load(result["artifacts"]["student_checkpoint"], map_location="cpu", weights_only=True)
+   assert raw.state_dict().keys() == saved["model"].keys()
+   assert all(torch.equal(v, saved["model"][k]) for k, v in raw.state_dict().items())
+   assert all(torch.equal(a, b) for a, b in zip(ema.parameters(), saved["ema"], strict=True))
 
 The decoder needs the exact initial state, public source and seeds, and shared student update settings on the same deterministic runtime.
 Corpus-backed contexts require the corresponding corpus.

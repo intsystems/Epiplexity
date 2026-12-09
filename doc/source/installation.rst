@@ -35,6 +35,18 @@ On a network requiring system TLS certificates, add ``--system-certs`` to
 ``UV_CONCURRENT_DOWNLOADS=4``. The development extra includes testing, notebooks,
 plotting and documentation tools. See :doc:`stack` for the library choices.
 
+Full test suite
+---------------
+
+Three checks require POSIX file locking.
+To include the two external checks, run on Linux with the GIFT-Eval dataset and the directory containing the Moirai-Small ``model.safetensors`` file:
+
+.. code-block:: bash
+
+   export GIFT_EVAL_DIR=/path/to/GiftEval
+   export MOIRAI_SMALL_DIR=/path/to/Moirai-Small
+   uv run --no-sync pytest tests/episynth -q -rs
+
 Build and view documentation locally
 ------------------------------------
 

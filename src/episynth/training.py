@@ -709,6 +709,7 @@ class Trainer:
                     alpha=1 - self.ema_decay,
                 )
             start = self.step * cfg.batch_size
+            # per_window comes from the forward pass before the optimizer step.
             loss_log[start: start + cfg.batch_size] = (
                 per_window.detach().float().cpu().numpy()
             )
