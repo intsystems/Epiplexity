@@ -684,24 +684,62 @@ budgets. The open marker denotes the additional Waveform initialization.}
 \label{fig:coding-transfer}
 \end{figure}
 
+\subsection{Target similarity in catch22 feature space}\label{sec:feature-space}
+Do models trained on series resembling a target forecast it better?
+We compare 8,215 real histories ending before the first test horizon
+with held-out synthetic series. We $z$-normalize each history and
+standardize its 22 catch22 features~\cite{lubba2019catch22} using the
+real histories alone, then divide the vector by $\sqrt{22}$. For each length we compare a target's histories
+with 1,024 synthetic fragments per generator. Directed 5-NN coverage
+averages the Euclidean distance from each real history to its fifth
+nearest synthetic neighbor. Gaussian maximum mean discrepancy
+(MMD)~\cite{gretton2012mmd} compares the two empirical distributions,
+using the median pairwise distance among real histories as the kernel
+bandwidth. We weight lengths by their frequency in the target.
+
+For each configuration we correlate distance with relative CRPS
+across all eleven generators. The control holds these errors fixed
+and averages the correlations obtained using distance rankings from
+configurations outside the target's family (19 families in total). Table~\ref{tab:feature-space}
+reports means over the 55 targets. Both correlations increase on average when using the target's own histories.
+At 40M windows the mean gains are $0.344$ for 5-NN and $0.256$ for MMD.
+Resampling the 19 families 10,000 times with the control values fixed
+gives paired 95\% percentile intervals of $[0.246,0.437]$ and
+$[0.173,0.329]$, respectively.
+\begin{table}[!htb]
+\centering\small
+\caption{Mean within-target Spearman correlation. Positive values
+associate smaller distances with lower CRPS.}\label{tab:feature-space}
+\begin{tabular*}{.9\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{2M windows} & \multicolumn{2}{c}{40M windows}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Distance & Target & Control & Target & Control\\
+\midrule
+5-NN & 0.443 & 0.123 & 0.473 & 0.129\\
+Gaussian MMD & 0.389 & 0.155 & 0.411 & 0.154\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
 \section{Discussion}\label{sec:discussion}
 
 \subsection{Learning on the generator and transfer to target series}
-The area depends on when the loss decreases. Among runs with the same
-starting and final losses, one that stays at higher loss for longer has
-a larger area. Thus the value reflects optimization dynamics as well
-as the predictive structure of the generator. Transfer also depends on
-which regularities are shared with the target series. Varying that overlap
-in a controlled experiment would let us test its contribution to the
-weak rank association. The Waveform repeat illustrates another source
-of variation in the target score, the influence of individual
-benchmark configurations.
+For runs with the same initial and final losses, higher intermediate
+losses yield a larger area. Thus area reflects both optimization dynamics
+and the predictive structure of the generator.
 
-The fixed architecture and benchmark limit the scope of the comparison.
-The bootstrap intervals describe variation across the evaluated generators.
-The additional Waveform run provides a separate check on initialization.
-Replication across initializations and generator families would test the
-stability of the ranking.
+At 40M windows, distance correlates positively with CRPS on 52 of
+55 targets for 5-NN and 53 for MMD. Mean distance favors TSI and
+SDE, respectively, while KernelSynth achieves the lowest aggregate CRPS.
+
+We chose the two measures after inspecting results. The
+\href{https://github.com/intsystems/Epiplexity/tree/main/publications/article/feature_space}
+{supplement} reports all five measures in this exploratory comparison.
+The fixed architecture, generator panel and benchmark limit
+generalization. The intervals in Table~\ref{tab:correlations} condition
+on the fitted runs. The Waveform repeat illustrates sensitivity to
+initialization and individual target configurations.
 
 \subsection{Distinguishing measurement effects}
 At 2M windows, switching from the learning-curve proxy to requential KL
@@ -1276,19 +1314,15 @@ Section~\ref{sec:results} do not identify which mechanism caused
 the discrepancy. The large areas of Chaotic and Waveform may
 reflect estimation effects, target mismatch, or both.
 
-The proposed theory suggests three pre-specified ranking baselines
-for each target configuration $Q_j$: the area $A_N(g)$ alone,
-a nonnegative source--target feature similarity
-$\operatorname{Sim}(P_g,Q_j)$ alone, and their product.
-The feature map, normalization and similarity must be fixed before
-examining their associations with the target scores. Similarity
-is only a proxy for relevance, not an estimate of
-$\kappa_P$ justified by Theorem~2. A product that improves upon
-area alone but not similarity alone provides no evidence for the
-incremental usefulness of area. Per-configuration CRPS and MASE
-from the archived results~\cite{chernousovresults} permit these
-comparisons without changing trained predictors, once the source
-and target features are available.
+Section~\ref{sec:feature-space} measures how closely feature distances
+track transfer to each target. The distances alone do not identify the
+relevance fraction $\kappa_P$ of Theorem~2. To test the incremental
+value of area, a prospective comparison could rank generators for
+each $Q_j$ by $A_N(g)$, by a nonnegative feature similarity
+$\operatorname{Sim}(P_g,Q_j)$ and by their product. The feature map,
+normalization and conversion from distance to similarity should be
+fixed before evaluating new sources. The product must improve upon
+similarity alone to support an incremental contribution from area.
 
 The existing bootstrap intervals in Table~\ref{tab:correlations}
 describe uncertainty across generator families conditional on

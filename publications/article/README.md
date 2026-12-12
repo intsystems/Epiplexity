@@ -4,6 +4,13 @@
 (19 pages including references and appendices).
 The manuscript is [main.tex](main.tex), with references in [references.bib](references.bib).
 
+Section 6.5 (Table 6) compares directed 5-NN coverage and Gaussian MMD in
+catch22 space against relative CRPS across all eleven generators. The
+[feature-space supplement](feature_space/supplement.pdf) reports all five
+measures examined and the sensitivity checks. Its
+[reproduction instructions and data](feature_space/README.md) are separate
+from the main manuscript build.
+
 Section 2 connects synthetic forecasting, description length, and prior
 evidence on transfer. Section 3 defines the zero-shot generator-selection
 objective and its ranking hypothesis. Section 4 develops the prequential

@@ -1,0 +1,91 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,microtype,graphicx,xcolor,fancyhdr}
+\usepackage[hmargin=21mm,vmargin=21mm,headheight=14pt]{geometry}
+\definecolor{ink}{HTML}{183650}
+\definecolor{teal}{HTML}{00786D}
+\definecolor{muted}{HTML}{536B80}
+\usepackage[colorlinks=true,allcolors=teal,pdftitle={Target similarity in catch22 feature space}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}EPIPLEXITY\quad\textcolor{teal}{/}\quad TRANSFER}
+\fancyhead[R]{\sffamily\small\color{muted}GIFT-Eval short\quad / \quad Feature space}
+\fancyfoot[L]{\sffamily\small\color{muted}Supplementary analysis\quad / \quad 11 generators}
+\fancyfoot[R]{\sffamily\small\bfseries\color{ink}\thepage\quad / \quad 3}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.1}
+\newcommand{\heading}[1]{\pdfbookmark[1]{#1}{p\thepage}{\sffamily\bfseries\LARGE #1\par}}
+\newcommand{\sub}[1]{\par{\color{teal}\sffamily\bfseries\large #1\par}}
+\newcommand{\pic}[1]{\par\includegraphics[width=\linewidth]{figures/#1.pdf}\par}
+\newcommand{\note}[1]{{\small\sffamily\color{muted}#1\par}}
+\begin{document}
+\color{ink}
+\heading{Does the choice of target matter?}
+Across all five measures, the distance ranking for a target configuration agrees more closely on average with its forecast errors than rankings from other dataset families. The absolute strength of that agreement depends on the distance. A directed nearest-neighbor measure and Gaussian maximum mean discrepancy (MMD) give the strongest mean associations in the original feature space.
+
+\sub{Ranking the same 11 generators on each task}
+For configuration $t$, let $D_{gt}$ be the distance from its real histories to synthetic source $g$ and $R_{gt}$ the ratio of scaled CRPS to that of a seasonal naive forecast. We compare the 11 Moirai-Small runs with initialization zero at each budget. We keep all 55 GIFT-Eval short configurations and all scores, including extreme errors.
+\[
+ r_{tu}=\operatorname{Spearman}_{g=1}^{11}(R_{gt},D_{gu}),\qquad
+ c_t=\frac{1}{|U_t|}\sum_{u\in U_t}r_{tu},\quad
+ U_t=\{u:\operatorname{family}(u)\ne\operatorname{family}(t)\}.
+\]
+A positive $r_{tt}$ means that closer sources tend to transfer better. The control $c_t$ changes which histories supply the ranking while holding target errors fixed.
+\pic{matched}
+\note{Each point averages 55 correlations with equal weight per configuration. The off-family control excludes configurations from the same family, including alternative sampling frequencies.}
+\sub{How large is the gain at 40M windows?}
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Distance & $r_{tt}>0$ & $r_{tt}>c_t$ & Mean gain [95\% interval] & Global $\rho$\\
+\midrule
+5-NN & 52/55 & 49/55 & $0.344\ [0.246,0.437]$ & $0.445$\\
+Wasserstein-1 & 26/55 & 46/55 & $0.133\ [0.088,0.182]$ & $-0.100$\\
+Sliced $W_1$ & 32/55 & 50/55 & $0.155\ [0.101,0.209]$ & $-0.100$\\
+Energy & 41/55 & 50/55 & $0.209\ [0.154,0.263]$ & $-0.118$\\
+Gaussian MMD & 53/55 & 48/55 & $0.256\ [0.173,0.329]$ & $-0.018$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Gain is $r_{tt}-c_t$. For $W_1$ the mean control is negative and the mean target correlation is close to zero. The global column compares mean distance and geometric-mean relative CRPS across 11 sources. MMD illustrates why a good within-task ranking need not give a useful overall ranking.
+
+There is also a practical distinction. The smallest mean 5-NN distance selects TSI. All four distributional distances select SDE. KernelSynth has the lowest geometric-mean CRPS at both budgets.
+\newpage
+\heading{What each distance measures}
+We sample up to 300 univariate histories per configuration, ending before the first test horizon. We take the longest available suffix in $\{13,16,32,64,128,256,512\}$, interpolate up to 20\% missing values and exclude constant fragments. This leaves 8,215 real histories. For each generator and length we take two disjoint blocks of 1,024 nonconstant suffixes from 4,096 synthetic series generated separately from training. Series can recur across lengths.
+
+We $z$-normalize each suffix separately and compute \href{https://doi.org/10.1007/s10618-019-00647-x}{catch22 (Lubba et al., 2019)}. For each feature we subtract its mean over the real histories and divide by its real standard deviation. The resulting 22-vector is scaled by $1/\sqrt{22}$. All distances use these full vectors. We match lengths first, then weight each length by its share of the target's real histories.
+\sub{Coverage and distributional comparisons}
+Let $X,X'$ and $Y,Y'$ be independent draws from the real and synthetic empirical distributions at a fixed length. Write $d(x,y)=\|x-y\|_2$. All empirical expectations include the diagonal when sampling twice from the same set.
+
+\textbf{5-NN} averages the distance from each real point to its fifth nearest synthetic neighbor. This measures directed coverage. Synthetic points far from every target can have little influence.
+
+\textbf{Wasserstein-1} minimizes expected $d$ over couplings of the two empirical distributions using \href{https://pythonot.github.io/all.html}{exact, unregularized transport}. \textbf{Sliced $W_1$} averages one-dimensional $W_1$ over 256 shared random unit directions, integrating the projected empirical quantiles exactly.
+
+\textbf{Energy distance} and \href{https://www.jmlr.org/papers/v13/gretton12a.html}{\textbf{Gaussian MMD}} use the nonnegative square roots of
+\begin{align*}
+ E^2 &=2\,\mathbb E d(X,Y)-\mathbb E d(X,X')-\mathbb E d(Y,Y'),\\
+ \mathrm{MMD}^2 &=\mathbb E k(X,X')+\mathbb E k(Y,Y')-2\,\mathbb E k(X,Y).
+\end{align*}
+Here $k(x,y)=\exp[-d(x,y)^2/(2\sigma^2)]$. We use the median distance between distinct real observations, $\sigma=1.21935$, shared by all lengths and generators.
+\pic{tasks}
+\note{At 40M windows, median correlations are 0.527 for 5-NN and 0.473 for MMD. With only one real history in six configurations, the empirical distributions can be poorly resolved.}
+
+On weekly Saugeen data the correlation is positive for all five measures, including 0.836 for 5-NN and 0.773 for MMD. On 10-minute Solar, 5-NN gives $-0.218$ and MMD gives $-0.073$, while energy distance gives 0.427.
+\newpage
+\heading{How robust is the comparison?}
+\sub{Why Wasserstein distance is sensitive to feature scale}
+For the catch22 coordinate \texttt{embedding\_dist}, the maximum absolute standardized value before the common scale factor is 27.0 in real histories and $8.22\times10^7$ in synthetic histories. No other coordinate exceeds 21.7 in either sample. The absolute value of a single coordinate is 1-Lipschitz, so every transport plan satisfies
+\[
+ W_1(P,Q)\ \geq\ \big|\mathbb E_P |X_j|-\mathbb E_Q |Y_j|\big|.
+\]
+After averaging both sides over lengths and tasks, this bound alone reaches 99.99\% of $W_1$ for TSI, 99.96\% for Waveform and 99.67\% for StepFunction in block one.
+
+As a post hoc diagnostic, we map \emph{every} coordinate to its mid-percentile in the real reference sample, then repeat standardization and the full comparison. This preserves all 22 features and all forecast errors. Values beyond the real range map to the endpoints. The two representations answer different questions about extreme observations.
+\pic{scaling}
+\note{At 40M, the mean $W_1$ correlation rises from 0.023 to 0.248. The 5-NN and MMD correlations both decrease. We retain the original feature scaling for the main analysis.}
+\sub{Checks on the original scale}
+At 40M windows, mean correlations for 5-NN and MMD are 0.488 and 0.427 on the second synthetic block, 0.473 and 0.456 for 512-point histories alone (39 configurations), and 0.476 and 0.415 on the 35 configurations with at least 30 histories. Using MASE gives 0.428 and 0.372. Halving or doubling the kernel width gives MMD correlations of 0.460 and 0.340. On 512-point histories alone, matching the target improves agreement over the control by 0.109 to 0.368 across the five measures. This comparison holds history length constant.
+
+We resample 19 dataset families with replacement 10,000 times, retaining each drawn family's configurations and fixing reference features, off-family controls and fitted runs. The paired 95\% percentile interval for mean MMD minus 5-NN correlation at 40M is $[-0.1195,0.0005]$. These intervals describe sensitivity to task composition. They omit training variation and selection among measures. The comparison is exploratory. It establishes neither a causal role for similarity nor an incremental contribution from epiplexity.
+\end{document}
