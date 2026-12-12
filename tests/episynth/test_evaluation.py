@@ -664,3 +664,22 @@ def test_gift_dataset_windows():
         and ds.series[0][0].endswith("_dim0")
         and ds.config == "bizitobs_l2c/H/short"
     )
+
+
+def test_seeded_native_evaluation_replays_task_after_resume(evaluation_case, tmp_path):
+    invoke, out, _, checkpoint = evaluation_case
+    state = torch.load(checkpoint, weights_only=True)
+    state["experiment_id"] = "student-id"
+    torch.save(state, checkpoint)
+    seed = ("--forecast-seed", "42")
+    invoke(*seed)
+    invoke("--configs", "m4_yearly", "m4_quarterly", *seed)
+    replay = tmp_path / "replay"
+    invoke("--out", str(replay), "--configs", "m4_quarterly", *seed)
+    task = "windows/m4_quarterly__Q__short.csv"
+    assert (out / task).read_bytes() == (replay / task).read_bytes()
+    identity = json.loads((out / "evaluation.json").read_text())
+    assert identity["forecast_seed"] == 42
+    assert identity["experiment_id"] == "student-id"
+    with pytest.raises(ValueError, match="new --out directory"):
+        invoke("--forecast-seed", "43")

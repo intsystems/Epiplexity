@@ -347,13 +347,18 @@ class RequentialEstimator:
             0 < model.config.normal_fixed_scale < math.inf
         ):
             raise ValueError("normal_fixed_scale must be finite and positive")
+        splits = self._split_ranges(cfg)
+        validate_splits(source, splits)
+        return splits
+
+    def _split_ranges(self, cfg: TrainConfig) -> dict:
         public = self._public_start(cfg)
         validation = (
             self.validation_first_seed
             if self.validation_first_seed is not None
             else public + cfg.n_windows
         )
-        splits = {
+        return {
             "teacher_train": {
                 "first_seed": cfg.first_seed,
                 "n_windows": cfg.n_windows,
@@ -375,8 +380,6 @@ class RequentialEstimator:
                 "n_windows": cfg.heldout_windows,
             },
         }
-        validate_splits(source, splits)
-        return splits
 
     @torch.no_grad()
     def _message_batch(

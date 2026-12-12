@@ -1,4 +1,4 @@
-"""Plot archived requential measurements against downstream CRPS."""
+"""Plot requential measurements against downstream CRPS."""
 
 import math
 from pathlib import Path
@@ -14,7 +14,8 @@ def render_figure(rows: list[dict], stem: Path) -> None:
     from matplotlib.font_manager import FontProperties
     from matplotlib.transforms import Bbox
 
-    panels = len({int(r["series"]) for r in rows})
+    budgets = sorted({int(r["n_windows"]) for r in rows})
+    panels = len(budgets)
     fig, grid = plt.subplots(
         1,
         panels,
@@ -28,12 +29,11 @@ def render_figure(rows: list[dict], stem: Path) -> None:
         left=0.15 / panels, right=0.985, top=0.87, bottom=0.21, wspace=0.13
     )
     ink = "#203245"
-    for series, ax in enumerate(axes, 1):
-        panel = [r for r in rows if int(r["series"]) == series]
-        expected = 11 if series == 1 else 12
-        title = f"{2 if series == 1 else 40}M training windows"
-        if len(panel) < expected:
-            title += f" ({len(panel)}/{expected} measured)"
+    ratios = [float(r["crps_geo"]) for r in rows]
+    low, high = min(ratios), max(ratios)
+    for budget, ax in zip(budgets, axes, strict=True):
+        panel = [r for r in rows if int(r["n_windows"]) == budget]
+        title = f"{budget:,} training windows"
         ax.set_title(
             title,
             loc="left",
@@ -48,11 +48,10 @@ def render_figure(rows: list[dict], stem: Path) -> None:
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#e3e9ee", linewidth=0.7)
         ax.axhline(1, color="#62768b", lw=1, ls=(0, (4, 3)))
-        ax.set_ylim(0.55, 1.72)
-        ax.set_yticks((0.6, 0.8, 1.0, 1.2, 1.4, 1.6))
+        ax.set_ylim(min(0.55, low * 0.95), max(1.72, high * 1.05))
         ax.margins(x=0.16)
         for r in panel:
-            repeat = int(r["init_seed"]) == 1
+            repeat = int(r["init_seed"]) != 0
             ax.scatter(
                 r["estimated_kl_bits"] / 1e6,
                 float(r["crps_geo"]),
@@ -87,9 +86,10 @@ def render_figure(rows: list[dict], stem: Path) -> None:
         )
         for i in order:
             r, (x, y) = panel[i], points[i]
-            label = NAMES[r["generator"]] + (
-                " (seed 1)" if int(r["init_seed"]) else ""
-            )
+            seed = int(r["init_seed"])
+            label = NAMES.get(r["generator"], r["generator"])
+            if seed:
+                label += f" (seed {seed})"
             width, height, _ = renderer.get_text_width_height_descent(
                 label, FontProperties(size=8.6), False
             )
@@ -157,5 +157,6 @@ def render_figure(rows: list[dict], stem: Path) -> None:
         fontsize=11 if panels == 2 else 9,
     )
     for ext in (".png", ".pdf"):
-        fig.savefig(stem.with_suffix(ext), dpi=200)
+        with stem.with_suffix(ext).open("xb") as handle:
+            fig.savefig(handle, format=ext[1:], dpi=200)
     plt.close(fig)

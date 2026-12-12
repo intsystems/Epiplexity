@@ -156,26 +156,118 @@ Both panels use the archive's initialization, generator, window distribution, an
 Projection recovery counts toward that budget and sends zero messages.
 The eight repeated teacher draws per message supply the Monte Carlo standard error and the separate plug-in overhead in the CSV.
 
-Run requential sweep fits on Linux because the resume protocol uses POSIX
-file locks. Set `REQ_ROOT` to the requential experiment directory and
-`VINFO_ROOT` to the archive containing the original KernelSynth corpus.
-Public contexts start at seed 100,000,000.
-For KernelSynth, place contiguous corpus shards covering 39,999,488 public seeds under `$REQ_ROOT/data/kernelsynth/<first_seed>` using the archived settings (length 1024, five kernels, chunk 64, CUDA factorization).
-Projection validation and final evaluation each use 100,000 fixed windows starting at 1,000,000,000 and 2,000,000,000, respectively.
+### Launch a replication sweep
+
+Use the repository's Python environment on Linux and put each replication in a fresh output directory.
+This example prepares the archived protocol for initialization seeds 0, 1, and 2 at both budgets.
+Change the seed list or add manifest entries to vary other seeds, generators, or budgets.
+KernelSynth uses separate trajectories because the original small and large runs use different corpus configurations.
 
 ```bash
-export PYTHONPATH=src
-python experiments/episynth/scripts/requential_transfer.py --root "$REQ_ROOT" --source-root "$VINFO_ROOT" --run s2_waveform
-python experiments/episynth/scripts/requential_transfer.py --root "$REQ_ROOT" --plot
+export EPISYNTH_STORAGE=/home/jovyan/shares/SR008.fs2/kazachkovdi/side-projects
+export REQ_ARCHIVE="$EPISYNTH_STORAGE/epiplexity-requential-transfer"
+export REQ_OUT="$(mktemp -d "$EPISYNTH_STORAGE/requential-multiseed.XXXXXX")"
+export PYTHONPATH=src:experiments/episynth/scripts
+export TORCHINDUCTOR_CACHE_DIR="$REQ_OUT/cache/gpu0/inductor"
+export TRITON_CACHE_DIR="$REQ_OUT/cache/gpu0/triton"
+python - <<'PYTHON'
+import json
+import os
+from pathlib import Path
+
+from v_information_transfer import LARGE, SMALL, kernel_parts
+
+storage = Path(os.environ["EPISYNTH_STORAGE"])
+original = storage / "epiplexity-v-information/data/kernelsynth"
+public = Path(os.environ["REQ_ARCHIVE"]) / "data/kernelsynth"
+root = Path("experiments/episynth")
+runs = []
+for template in sorted(root.glob("series*_2026-10-19/runs/*/run.json")):
+    base = json.loads(template.read_text())
+    generator = base["data"]["generator"]
+    budget = base["train"]["n_windows"]
+    if base["train"]["init_seed"] != 0 or (budget == SMALL and generator != "kernelsynth"):
+        continue
+    base["context_table"] = None
+    base["estimator"] = "requential"
+    base["estimator_config"] = {
+        "public_first_seed": 100_000_000,
+        "validation_first_seed": 10**9,
+        "validation_windows": 100_000,
+        "mc_repeats": 8,
+        "sampling_seed": 0,
+    }
+    if generator == "kernelsynth":
+        base["data"]["corpus"] = [
+            str(original / str(start)) for start, _ in kernel_parts(budget)
+        ] + [
+            str(p.parent) for p in sorted(public.glob("*/manifest.json"))
+            if int(p.parent.name) < 100_000_000 + budget
+        ]
+    budgets = [budget] if generator == "kernelsynth" else [SMALL, LARGE]
+    for seed in (0, 1, 2):
+        config = {**base, "train": {
+            **base["train"], "init_seed": seed, "heldout_first_seed": 2 * 10**9,
+        }}
+        runs.append({
+            "name": f"{template.parent.name}-init{seed}",
+            "config": config,
+            "milestones": budgets,
+        })
+
+(Path(os.environ["REQ_OUT"]) / "manifest.json").write_text(
+    json.dumps({"runs": runs}, indent=2) + "\n"
+)
+PYTHON
+
+# Run one named trajectory, including both milestones.
+CUDA_VISIBLE_DEVICES=0 python experiments/episynth/scripts/requential_transfer.py \
+  --root "$REQ_OUT" --manifest "$REQ_OUT/manifest.json" \
+  --run s2_waveform-init2 --workers 4
+
+# Run the whole manifest sequentially, through the small milestone only.
+CUDA_VISIBLE_DEVICES=0 python experiments/episynth/scripts/requential_transfer.py \
+  --root "$REQ_OUT" --manifest "$REQ_OUT/manifest.json" \
+  --all --through 1999872 --workers 4
 ```
 
-Run one fit per generator with its archived `s2_` name, including the separate `s2_waveform_seed1` fit.
-Use `series_kernelsynth --through 1999872` for the small KernelSynth point and `s2_kernelsynth` for the large point.
-Each other seed-zero trajectory supplies both budget milestones.
-The worker can resume from `runs/<run>/resume.pt`, including during recovery.
-The plot command also works on Windows. It joins the 23 completed
-measurements to the archive and writes the PNG, PDF, and source CSV
-under `results/`.
+Omit `--through` to fit every declared milestone.
+For parallel jobs, use one distinct `--run` and compiler cache per GPU, and share the manifest and output root.
+The `config` field accepts an inline run config or a JSON path relative to the manifest.
+Relative corpus and context-table paths resolve from the run config file, or from the manifest for inline configs.
+Each trajectory lives under `runs/manifest-v1/<trajectory-id>`.
+Repeat the command in the same software and backend environment to resume from periodic or milestone snapshots.
+A milestone snapshot retains both learners and their optimizer states, including active teacher recovery.
+
+### Score and join checkpoints
+
+The native GIFT-Eval runner records the experiment ID and checkpoint SHA-256 in `evaluation.json`.
+List checkpoint paths with `find "$REQ_OUT/runs/manifest-v1" -name student.pt` and use a fresh evaluation directory per milestone.
+
+```bash
+python -m episynth.evaluation.run --data "$GIFT_EVAL_DIR" --out "$EVAL_OUT" \
+  --model moirai --checkpoint "$STUDENT_PT" --weights ema --device cuda \
+  --forecast-seed 42
+```
+
+Supply one `experiment_id,checkpoint_sha256,crps_geo` CSV record per declared milestone.
+Copy both identifiers from the evaluation manifest and compute `crps_geo` as the geometric mean of the per-task seasonal-naive CRPS ratios over the same tasks.
+The join validates each student checkpoint and rejects missing, duplicate, or unexpected metrics.
+To plot a subset of milestones, use a copy of the manifest with just those milestones and their trajectories.
+Keep each run config intact to reuse its saved trajectory.
+
+```bash
+python experiments/episynth/scripts/requential_transfer.py \
+  --root "$REQ_OUT" --manifest "$REQ_OUT/manifest.json" \
+  --plot --metrics "$REQ_OUT/metrics.csv"
+```
+
+To read the historical direct-model comparison, run the plot command without a manifest and with a fresh output directory.
+
+```bash
+python experiments/episynth/scripts/requential_transfer.py --root "$REQ_ARCHIVE" --plot \
+  --output "$REQ_OUT/archive-plot"
+```
 
 ## Gotchas
 

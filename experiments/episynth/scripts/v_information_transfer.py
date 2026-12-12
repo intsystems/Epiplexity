@@ -67,14 +67,9 @@ def archive() -> list[dict]:
     folder = REPO / "publications/article/data"
     with (folder / "run_statistics.csv").open() as handle:
         rows = list(csv.DictReader(handle))
-    expected = {(s, g, 0) for s in (1, 2) for g in NAMES} | {
-        (2, "waveform", 1)
-    }
-    keys = {
-        (int(r["series"]), r["generator"], int(r["init_seed"])) for r in rows
-    }
-    if keys != expected or len(rows) != len(keys):
-        raise ValueError("Unexpected archive run matrix")
+    keys = {(int(r["n_windows"]), r["generator"], int(r["init_seed"])) for r in rows}
+    if len(rows) != len(keys) or len(rows) != len({r["run"] for r in rows}):
+        raise ValueError("Duplicate archive run")
     with (folder / "task_ratios.csv").open() as handle:
         tasks = list(csv.DictReader(handle))
     for row in rows:

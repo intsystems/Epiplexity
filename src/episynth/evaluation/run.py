@@ -17,6 +17,7 @@ import csv
 import hashlib
 import json
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import torch
@@ -31,18 +32,33 @@ _SUMMARY_FIELDS = ("config", "model", "seconds", *AGGREGATE_FIELDS)
 
 
 def evaluate_config(
-    dataset: GiftDataset, forecaster: Forecaster, chunk: int = 2048
+    dataset: GiftDataset, forecaster: Forecaster, chunk: int = 2048,
+    *, forecast_seed: int | None = None,
 ) -> tuple[list[dict], dict]:
     """Record windows and dataset metrics for the forecaster."""
+    device_index = None
+    if forecast_seed is not None and isinstance(forecaster, MoiraiForecaster):
+        device = torch.device(forecaster.device)
+        if device.type == "cuda":
+            device_index = device.index if device.index is not None else torch.cuda.current_device()
+    devices = [] if device_index is None else [device_index]
     instances = list(dataset.test_instances())
     rows = []
     for start in range(0, len(instances), chunk):
         part = instances[start: start + chunk]
-        fc = forecaster.predict(
-            [p.history for p in part],
-            dataset.prediction_length,
-            [p.label for p in part],
-        )
+        rng = nullcontext() if forecast_seed is None else torch.random.fork_rng(devices=devices)
+        with rng:
+            if forecast_seed is not None:
+                key = f"{forecast_seed}/{dataset.config}/{start}".encode()
+                seed = int.from_bytes(hashlib.blake2b(key, digest_size=8).digest(), "little")
+                torch.default_generator.manual_seed(seed)
+                if device_index is not None:
+                    torch.cuda.default_generators[device_index].manual_seed(seed)
+            fc = forecaster.predict(
+                [p.history for p in part],
+                dataset.prediction_length,
+                [p.label for p in part],
+            )
         for i, inst in enumerate(part):
             nll = None if fc.nll is None else fc.nll[i]
             rec = window_stats(
@@ -76,6 +92,7 @@ def _load_model(args: argparse.Namespace) -> MoiraiModule:
         data = json.loads(Path(args.config_json).read_text())
         explicit_cfg = MoiraiConfig(**data.get("model", data))
     if native:
+        args.checkpoint_experiment_id = state.get("experiment_id")
         if "model_config" not in state:
             raise ValueError("Native checkpoint is missing model_config")
         cfg = MoiraiConfig(**state["model_config"])
@@ -163,6 +180,10 @@ def _prepare_output(
             batch_size=args.batch_size,
             device=args.device,
         )
+        if args.forecast_seed is not None:
+            identity["forecast_seed"] = args.forecast_seed
+        if getattr(args, "checkpoint_experiment_id", None) is not None:
+            identity["experiment_id"] = args.checkpoint_experiment_id
     manifest = args.out / "evaluation.json"
     if manifest.exists():
         try:
@@ -215,11 +236,19 @@ def main() -> None:
     parser.add_argument("--context-max", type=int, default=512)
     parser.add_argument("--horizon-max", type=int, default=64)
     parser.add_argument("--n-samples", type=int, default=100)
+    parser.add_argument(
+        "--forecast-seed", type=int,
+        help="Seed Moirai forecast draws independently for each task and chunk",
+    )
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--configs", nargs="*", default=list(SHORT_CONFIGS))
     parser.add_argument("--term", default="short")
     args = parser.parse_args()
+    if args.forecast_seed is not None and (
+        args.model != "moirai" or torch.device(args.device).type not in {"cpu", "cuda"}
+    ):
+        parser.error("--forecast-seed requires Moirai on CPU or CUDA")
     args.forecaster = None
     module = _load_model(args) if args.model == "moirai" else None
     _prepare_output(args, None if module is None else module.config)
@@ -239,8 +268,9 @@ def main() -> None:
         if dataset.config in done:
             continue
         t0 = time.perf_counter()
+        seed_kwargs = {} if args.forecast_seed is None else {"forecast_seed": args.forecast_seed}
         rows, agg = evaluate_config(
-            dataset, build_forecaster(args, dataset, module)
+            dataset, build_forecaster(args, dataset, module), **seed_kwargs
         )
         with open(
             args.out
