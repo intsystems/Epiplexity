@@ -25,24 +25,30 @@ Abstract
 We develop ``episynth``, a Python library for studying what forecasting models
 learn from synthetic time series. It connects seeded generation, probabilistic
 training, information measurements, and evaluation on real forecasting tasks.
-Our research examines whether measurements collected during pretraining help
-select synthetic data sources. In the completed eleven-generator comparison,
-KernelSynth gives the best aggregate transfer and excess prequential loss has
-a weak association with forecasting quality across the full set.
+We study when the structure learned during pretraining improves forecasts
+on a new series. Longer training improved forecasts on fresh simulations
+from every generator we studied. On real series, the benefit varied even
+between daily and monthly forecasts of the same quantity.
 
-The earlier research roadmap in ``publications/plan/`` is **outdated**.
-Current implementation details are in ``src/episynth/README.md`` and
-``publications/description.md``. The research article analyzes the saved experiments.
+Publications
+============
 
-Technical report and measurement methods
-========================================
+* **CPAL 2027 manuscript** — `Epiplexity and the Predictive Value of Synthetic Time Series <https://github.com/intsystems/Epiplexity/blob/main/publications/cpal2027/main.pdf>`_.
+  See the `LaTeX and reproduction instructions <https://github.com/intsystems/Epiplexity/tree/main/publications/cpal2027>`_.
+* The `earlier research article <https://github.com/intsystems/Epiplexity/blob/main/publications/article/main.pdf>`_
+  develops the coding interpretation and reports the original comparison of eleven generators.
+  See the `original analysis scripts <https://github.com/intsystems/Epiplexity/tree/main/publications/article>`_.
+* The `technical report <https://github.com/intsystems/Epiplexity/blob/main/publications/technical_report/main.pdf>`_
+  describes the library, interfaces and executable examples, with
+  `reproduction instructions <https://github.com/intsystems/Epiplexity/tree/main/publications/technical_report>`_.
 
-Read the `technical report PDF <https://github.com/intsystems/Epiplexity/blob/main/publications/technical_report/main.pdf>`_ for
-architecture, interfaces, and examples, with
-`reproduction instructions <https://github.com/intsystems/Epiplexity/tree/main/publications/technical_report>`_.
-The `research article <https://github.com/intsystems/Epiplexity/blob/main/publications/article/main.pdf>`_
-covers coding theory and experiments, with its own
-`analysis scripts <https://github.com/intsystems/Epiplexity/tree/main/publications/article>`_.
+The `publications index <https://github.com/intsystems/Epiplexity/blob/main/publications/README.md>`_
+links to fixed revisions of each document. The roadmap in
+``publications/plan/`` reflects an earlier project scope. Current implementation
+details are in ``src/episynth/README.md`` and ``publications/description.md``.
+
+Measurement methods
+===================
 
 We implemented synthetic generators in ``episynth``, including **Chaotic**,
 which produces trajectories from Lorenz and Mackey–Glass dynamics. The
@@ -76,7 +82,7 @@ Repository layout
                        series (configs, training curves, held-out losses, GIFT-Eval summaries,
                        analysis tables, figures, scripts)
     doc/               Sphinx documentation (autodoc); GitHub Pages publication is manual
-    publications/      article/ and technical_report/ with sources and reproduction scripts,
+    publications/      cpal2027/ (current manuscript), article/ (earlier study), technical_report/,
                        plus blogpost/, slides/, journal/, and research_notes/
     pyproject.toml     package metadata (name = episynth)
     README.rst         this file

@@ -87,7 +87,7 @@ saved artifacts and computes a dictionary:
 
 The directory must contain ``window_loss.f32`` and ``heldout_ema_1.f32`` (or
 ``heldout_raw_1.f32`` for ``variant="raw"``). A ``steps.csv`` export alone
-does not satisfy this entry point. The research article's ``analyze_runs.py``
+does not satisfy this entry point. The earlier article's ``analyze_runs.py``
 reconstructs area from batch means as a separate analysis path.
 Loss files must be nonempty, finite float32 arrays, with at least two held-out
 windows. For Trainer outputs, the reader also checks the configured counts and
@@ -336,7 +336,9 @@ the single-node Gaussian case and quadrature convergence.
 
 The `technical report <https://github.com/intsystems/Epiplexity/blob/main/publications/technical_report/main.pdf>`_
 contains a comparison of the methods and executable examples. The
-`research article <https://github.com/intsystems/Epiplexity/blob/main/publications/article/main.pdf>`_
-develops the coding interpretation and analyzes the transfer experiments.
+`earlier research article <https://github.com/intsystems/Epiplexity/blob/main/publications/article/main.pdf>`_
+reports the original transfer experiments. The
+`CPAL 2027 manuscript <https://github.com/intsystems/Epiplexity/blob/main/publications/cpal2027/main.pdf>`_
+examines when learned structure improves forecasts of new series.
 See :doc:`api/estimators` for the current
 estimator API and :doc:`extending` for registration mechanics.

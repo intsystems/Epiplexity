@@ -1,0 +1,267 @@
+\documentclass{article}
+\usepackage{cpal_2027}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={Epiplexity and the Predictive Value of Synthetic Time Series}}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\N}{\mathcal N}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\CRPS}{\operatorname{CRPS}}
+\makeatletter
+\newcommand{\tabledata}[1]{\@@input #1.tex }
+\makeatother
+\title{Epiplexity and the Predictive Value\\of Synthetic Time Series}
+\author{Anonymous}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Epiplexity measures the structure a computationally bounded learner can extract from data. We measure its predictive value by the reduction in log loss on a new time series. A common estimate of epiplexity is the area between the learning curve and its final loss. We show that this area can grow without bound even when epiplexity stays bounded. We study a class of forecasters for which the area gives the exact model description length. Two models can then have identical learning curves even when one learns the most useful patterns for a new task and the other learns the least useful ones. We derive a sufficient condition for optimal transfer and a sharp bound on the loss when the predictive value of the patterns changes. Across eleven synthetic generators, longer pretraining consistently improves transformer forecasts on fresh simulations. On GIFT-Eval, the same additional training can improve daily forecasts and degrade monthly forecasts of the same quantity.
+\end{abstract}
+
+\section{Introduction}
+
+We trained two transformers on different amounts of data from an Ornstein--Uhlenbeck process with occasional changes of regime. We then used both to forecast the flow of the Saugeen River \citep{aksu2024}. The model trained on more data gave better daily and weekly forecasts. The model trained on less data gave better monthly forecasts.
+
+\citet{finzi2026} introduced epiplexity to quantify how much structure is accessible to a learner with limited computation. Estimating this quantity during training could help us choose data before we know which tasks a model will encounter. In language modeling, \citet{su2026} found that text collections with higher estimated epiplexity led to better average performance on other tasks.
+
+For a fixed code, describing a pattern costs the same number of bits wherever we use it. The number of bits it saves in forecasting depends on how often the pattern occurs and how much it changes the forecast. A code for a seasonal cycle, for example, can save many bits when forecasting hourly demand and few when forecasting an average over complete cycles.
+
+\subsection{Contributions}
+
+We show when the area between a learning curve and its final loss equals the cost of describing the learned model. On a single distribution of bounded epiplexity, changing the learner's memory can make this area grow as any power of sample size between zero and one.
+
+For forecasts built by adding functions of the past, we derive the range of gains compatible with a single learning curve. If each pattern that saves more log loss per bit during pretraining also saves more per bit on the new series, the selected model is optimal at its description length. We bound the loss when these savings differ.
+
+We compare prequential and requential estimates with the gain from additional pretraining. For every generator, we find tasks where both log loss and the continuous ranked probability score improve and others where both worsen.
+
+\clearpage
+\section{Epiplexity and the learning curve}\label{sec:area}
+
+For a discrete dataset, a two-part code describes a probability model and then the data under that model. For forecasting, let the histories be available to both encoder and decoder. Given \(N\) windows of histories \(C^N\) and futures \(Y^N\), consider a program \(p\) minimizing
+\begin{equation}
+  |p|+\E[-\log p(Y^N\mid C^N)]
+  \label{eq:finzi}
+\end{equation}
+among programs admissible under a computational budget \(T_N\). We measure both terms in nats and favor the shorter program at a tie. Its length \(S_{T_N}\) is the conditional version of epiplexity \citep{finzi2026}. A regularity that is costly to describe is worth including only if it saves more than its cost across the observations.
+
+\subsection{Prequential coding}
+
+Prequential coding uses each observation first for evaluation and then for learning \citep{dawid1984,blier2018}. Let \(q_n\) denote the predictor after \(n\) training windows. Write \(R_P(q)=\E_P[-\log q(Y\mid C)]\) for the risk on a fresh window from the training distribution \(P\). The prequential estimate of model cost \citep{finzi2026} is
+\begin{equation}
+ A_N=\sum_{n=0}^{N-1}-\log q_n(Y_{n+1}\mid C_{n+1})-N R_P(q_f),
+ \label{eq:area}
+\end{equation}
+where \(q_f\) is the reported final model. In experiments we estimate its risk on held-out data. We use log densities for continuous observations. Differences of log densities are invariant to a common invertible change of units.
+
+For independent training windows let \(L(n)=\E R_P(q_n)\) and \(L_f(N)=\E R_P(q_f)\), averaging over training. Conditioning on the training prefix and summing by parts gives
+\begin{equation}
+ \E A_N=\sum_{j=1}^N j\{L(j-1)-L(j)\}+N\{L(N)-L_f(N)\}.
+ \label{eq:timing}
+\end{equation}
+A reduction of one nat per window contributes twice as much to the sum if it occurs twice as late. The last term matters whenever the reported model differs from the last predictor, for instance through averaging the weights.
+
+\subsection{Growth of the area at bounded epiplexity}
+
+\begin{theorem}\label{thm:growth}
+Suppose \(S_{T_N}=O(1)\) for the same discrete observations scored by the learner. Suppose also that \(L(n)=L_\infty+a n^{-\alpha}+o(n^{-\alpha})\), where \(a>0\) and \(0<\alpha<1\). Then
+\begin{equation}
+ \E A_N-S_{T_N}
+ =\frac{a\alpha}{1-\alpha}N^{1-\alpha}
+   +N\{L(N)-L_f(N)\}+o(N^{1-\alpha}).
+ \label{eq:growth}
+\end{equation}
+In particular the difference diverges if \(L_f(N)-L(N)=o(N^{-\alpha})\).
+\end{theorem}
+\begin{proof}
+Subtract \(NL(N)\) from \(\sum_{n=0}^{N-1} L(n)\). The constant cancels and the power term gives the leading term in \eqref{eq:growth} since \(\sum_{n=1}^{N-1} n^{-\alpha}=N^{1-\alpha}/(1-\alpha)+O(1)\). Beyond a fixed index the remainder is bounded in absolute value by \(\epsilon n^{-\alpha}\) for any chosen \(\epsilon>0\). Its sum and its final value times \(N\) are therefore \(o(N^{1-\alpha})\). Restoring the endpoint correction and subtracting the bounded program length gives the result.
+\end{proof}
+
+The power law calculation for the area appears in \citet{finzi2026}. The separate bound on program length is essential here. For instance, if a fixed program computes the exact conditional law within every budget, its data cost achieves the conditional entropy. No program can reduce that cost, so the optimal program is at most as long. Appendix~\ref{app:rolling} proves that a learner using the last \(\lfloor n^\alpha\rfloor\) windows to estimate a finite conditional law satisfies both hypotheses and gives the exact leading coefficient.
+
+\clearpage
+\section{The predictive value of a model description}\label{sec:value}
+
+Suppose we know the optimal description length exactly. To study what this tells us about future forecasts, we give the learner access to the true risks on the training distribution.
+
+\subsection{Optimal model descriptions}
+
+Fix a finite set of forecasters. Let \(c(q)\) be the cost in nats of describing \(q\) above a common overhead, with minimum cost zero. At each sample size choose
+\begin{equation}
+ q_t\in\arg\min_q\{c(q)+t R_P(q)\},\qquad L(t)=R_P(q_t).
+ \label{eq:mdl}
+\end{equation}
+We resolve ties in favor of lower cost and interpolate the objective to real \(t\ge0\). The optimization is restricted to the given forecasters and costs. All risks are finite.
+
+\begin{proposition}\label{prop:area}
+For \(0\le m<n\), the additional cost of the selected model is
+\begin{equation}
+ c(q_n)-c(q_m)=m\{L(m)-L(n)\}+\int_m^n\{L(t)-L(n)\}\,dt .
+ \label{eq:cost}
+\end{equation}
+In particular, the full area from zero to \(n\) equals \(c(q_n)\). For independent windows, integer \(N\) and \(q_f=q_N\), the discrete area satisfies \(0\le \E A_N-c(q_N)\le L(0)-L(N)\).
+\end{proposition}
+\begin{proof}
+The minimum in \eqref{eq:mdl} is continuous and piecewise linear with derivative \(L(t)\) between changes of slope. Integrating gives \eqref{eq:cost}. Concavity makes \(L(t)\) nonincreasing. The expected prequential sum is its left Riemann sum, which exceeds the right sum by \(L(0)-L(N)\).
+\end{proof}
+
+\subsection{The value of a forecast on a new series}
+
+For a forecast distribution \(q\), a reference forecast \(b\) and an evaluation law \(Q\), define
+\begin{equation}
+ U_Q(q;b)=\E_Q\log\frac{q(Y\mid C)}{b(Y\mid C)}=R_Q(b)-R_Q(q).
+ \label{eq:utility}
+\end{equation}
+This is the expected saving in nats per forecast relative to \(b\). It can be negative. With the earlier model as reference, \(U_Q(q_n;q_m)\) measures the value of further training. On the training distribution, \eqref{eq:cost} and monotonicity imply
+\begin{equation}
+ m\,U_P(q_n;q_m)\ \le\ c(q_n)-c(q_m)\ \le\ n\,U_P(q_n;q_m).
+ \label{eq:bracket}
+\end{equation}
+On a new series the gain depends on the conditional law. Fix the distribution of histories. If the future follows \(q\), the gain in \eqref{eq:utility} is \(\E_C\KL(q\Vert b)\). If it follows \(b\), the gain is \(-\E_C\KL(b\Vert q)\). The pretraining distribution and its epiplexity are unchanged. We therefore ask how much uncertainty remains even with a shared conditional law.
+
+Suppose the mean of a future observation is a sum of functions of the observed history,
+\begin{equation}
+ Y=\sum_{j=1}^d f_j(C)+\varepsilon,\qquad
+ \varepsilon\sim\N(0,\sigma^2),\qquad \varepsilon\perp C.
+ \label{eq:model}
+\end{equation}
+The distribution of histories may vary between \(P\) and \(Q\). The functions and noise law stay fixed. Suppose the functions are centered and pairwise orthogonal under each distribution. A forecaster \(q_J\) uses the sum over \(j\in J\) as its mean and the known variance \(\sigma^2>0\). Each included function costs \(s_j>0\) nats, so \(c(J)=\sum_{j\in J}s_j\). A common overhead makes these finite code lengths compatible with Kraft's inequality.
+
+Orthogonality makes the savings from the different functions add. Expanding the Gaussian log loss gives, for \(D=P,Q\),
+\begin{equation}
+ U_D(q_J;q_\varnothing)=\sum_{j\in J} a_j^D,\qquad
+ a_j^D=\frac{\E_D f_j(C)^2}{2\sigma^2},\qquad r_j^D=\frac{a_j^D}{s_j}.
+ \label{eq:savings}
+\end{equation}
+Thus \(r_j^D\) is the expected saving per observation for each nat spent describing function \(j\).
+
+\clearpage
+\subsection{Different gains with the same learning curve}
+
+Including \(j\) changes the training objective by \(s_j-t a_j^P\). The selected set at time \(t\) is therefore
+\begin{equation}
+ J_P(t)=\{j:t r_j^P>1\}.
+ \label{eq:threshold}
+\end{equation}
+Each function enters when its cumulative saving first exceeds its cost. For \(J_t=J_P(t)\) we have
+\begin{equation}
+ c(J_n)-c(J_m)=\sum_{j\in J_n\setminus J_m}s_j,\qquad
+ U_Q(q_{J_n};q_{J_m})=\sum_{j\in J_n\setminus J_m}s_j r_j^Q.
+ \label{eq:two}
+\end{equation}
+The same new functions appear in both sums. Their value depends on how much they contribute to predicting the new series.
+
+\begin{theorem}[Gains compatible with one learning curve]\label{thm:range}
+Let all costs equal \(s\). Fix the evaluation law \(Q\), with savings \(a_{(1)}^Q\ge\cdots\ge a_{(d)}^Q\). Suppose the learner adds \(k\) functions between \(m\) and \(n\). Then
+\begin{equation}
+ \sum_{j=d-k+1}^d a_{(j)}^Q\ \le\ U_Q(q_{J_n};q_{J_m})\ \le\ \sum_{j=1}^k a_{(j)}^Q.
+ \label{eq:range}
+\end{equation}
+If the training distributions allow every permutation of the training savings, both bounds are attained with the same \(L(t)\) and \(c(J_t)\) for every \(t\).
+\end{theorem}
+\begin{proof}
+The gain is the sum of \(k\) savings by \eqref{eq:two}. Permuting the training savings permutes the times at which the functions enter. The entire risk curve is preserved because
+\[
+ L(t)=\tfrac12\log(2\pi e\sigma^2)+\sum_{j:t a_j^P\le s}a_j^P.
+\]
+At each time the number of selected functions also stays fixed. Assign the \(k\) inclusion times in the interval to the functions with either the largest or the smallest savings under \(Q\).
+\end{proof}
+
+The permutation condition holds when the functions are distinct coordinates of a history with independent centered coordinates and freely varying variances. It requires no change in the conditional law in \eqref{eq:model}. The theorem concerns population risk curves. Appendix~\ref{app:series} gives a result for individual training losses along a stationary trajectory.
+
+\subsection{Optimal transfer at a given description length}
+
+\begin{theorem}\label{thm:transfer}
+Allow unequal costs and let \(J=J_P(n)\). If the functions admit a common nonincreasing order by \(r_j^P\) and \(r_j^Q\), \(q_J\) minimizes \(R_Q\) among all subsets costing at most \(c(J)\). More generally, if \(|r_j^P-r_j^Q|\le\delta\) for all \(j\), every \(K\) of at most this cost satisfies
+\begin{equation}
+ R_Q(q_J)-R_Q(q_K)\le 2\delta\, c(K\setminus J).
+ \label{eq:sharp}
+\end{equation}
+The factor two is sharp.
+\end{theorem}
+\begin{proof}
+For nonempty proper \(J\), let \(h=\min_{i\in J}r_i^Q\) and \(u=\max_{j\notin J}r_j^Q\). Replacing functions saves at most \(u\,c(K\setminus J)-h\,c(J\setminus K)\le(u-h)c(K\setminus J)\). Under a common order \(u\le h\). Otherwise the threshold in \eqref{eq:threshold} gives \(u\le1/n+\delta\) and \(h\ge1/n-\delta\) under the stated deviation bound. Empty and full \(J\) follow directly. For sharpness take unit costs, \(\lambda=1/n>\delta>0\), \(r^P=(\lambda+\epsilon,\lambda)\) and \(r^Q=(\lambda+\epsilon-\delta,\lambda+\delta)\). Only the first function is selected. Replacing it by the second saves \(2\delta-\epsilon\), approaching \(2\delta\) as \(\epsilon\downarrow0\).
+\end{proof}
+
+If two pretrained models each satisfy the common ordering condition with the same \(Q\), the model with the longer description achieves at least as large a gain on \(Q\). Its budget can accommodate either model. Appendix~\ref{app:crps} extends the guarantee to the continuous ranked probability score (CRPS) under an additional Gaussian assumption.
+
+\clearpage
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/progress.pdf}
+\caption{\textbf{The effect of additional pretraining.} The left panel shows the change in prequential area from the short run to the long run. The middle panel shows the reduction in log loss on new series from the training generator. On GIFT-Eval (right), each point is the median reduction across tasks and the line spans the middle half. Values to the left of zero indicate worse forecasts after longer training.}
+\label{fig:progress}
+\end{figure}
+
+\section{Pretraining on synthetic time series}\label{sec:experiments}
+
+For a neural forecaster the sums in \eqref{eq:two} involve unknown functions and costs. We measure the gain directly and use the area as an estimate of model cost. The neural experiments do not compute the optimum in \eqref{eq:finzi}. We vary the amount of synthetic data and evaluate each pair of fitted models on fresh simulations and on real series.
+
+\paragraph{Training.}
+We use the eleven generators studied by \citet{nagpal2026}, including Gaussian processes with randomly composed kernels (KernelSynth), chaotic trajectories, and an Ornstein--Uhlenbeck process with regime switching (Switching OU). For each generator we train a variant of Moirai-Small \citep{woo2024} from scratch on approximately two million windows and separately on forty million windows. We use the same initialization and the runs share early examples. Given up to 512 past observations, the model predicts a density for each of the next 64 values. The reported models use exponentially averaged weights.
+
+\paragraph{Evaluation.}
+We use every short-horizon task in GIFT-Eval \citep{aksu2024} without fine-tuning. Each task specifies a dataset, sampling frequency and horizon. For each task and generator we compute the mean log density of the observations under the long run minus that under the short run. This estimates \(U_Q(q_{\rm long};q_{\rm short})\) per forecast observation. A change of measurement units cancels in this difference. We also evaluate CRPS, which compares the forecast distribution function with the step at the observation \citep{gneiting2007}. Appendix~\ref{app:details} gives the protocol.
+
+\paragraph{New simulations.}
+For every generator, longer training increases the area in \eqref{eq:area} and improves forecasts on new draws from the same generator (Figure~\ref{fig:progress}). The largest change in both quantities occurs for Chaotic, which simulates Lorenz and Mackey--Glass trajectories. For Switching OU the increase in area is smallest. Its log loss on new simulations falls only slightly.
+
+The prequential area depends on which predictor we evaluate at the end of training. Holding the training log fixed, replacing the averaged weights by the last unaveraged weights reduces the area in every long run, with a median reduction of half the original area. This sensitivity is the endpoint term of \eqref{eq:timing}. The two training budgets do not establish an asymptotic learning rate.
+
+\clearpage
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/frequencies.pdf}
+\caption{\textbf{Forecast gains at different time scales.} Each cell gives the reduction in log loss in nats per observation from the short run to the long run. Each column uses the same two forecasters throughout. Rows show all GIFT-Eval datasets with multiple sampling frequencies under the same dataset identifier. Intervals are in minutes (m), hours (h), days (d), weeks (w) or months (mo). Colors saturate at \(\pm0.2\) nats.}
+\label{fig:freq}
+\end{figure}
+
+\section{Forecasts on real time series}\label{sec:gift}
+
+Longer training improves log loss in about two thirds of the comparisons on GIFT-Eval. Yet for every generator we find a task on which both log loss and CRPS improve and another on which both deteriorate. Considering log loss alone, each generator has at least one improvement and one deterioration exceeding a tenth of a nat per observation.
+
+\subsection{Forecasts of the same quantity}
+
+The Saugeen observations illustrate the variation within a single dataset. The model trained on Switching OU gains about the same amount in log loss for daily and weekly forecasts. For monthly forecasts the shorter run is more accurate. CRPS gives the same conclusions. We see a different pattern for electricity demand. Longer training on KernelSynth helps at quarter-hourly, hourly and weekly frequencies and hurts at daily frequency, again under both scores.
+
+Figure~\ref{fig:freq} shows all fifteen datasets available at multiple frequencies under a common identifier. For each dataset and generator we ask whether both improvements and deteriorations occur across its frequencies. We find both in 92 of 165 cases. In 61 of these cases both scores agree on at least one improvement and one deterioration.
+
+These tasks also differ in forecast horizon and in the periods covered by the evaluation. On the Saugeen data, for example, the benchmark asks for the next thirty days, eight weeks or twelve months. The observations establish a difference between forecasting tasks. They cannot isolate the effect of temporal aggregation.
+
+\clearpage
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Changes in the forecasting task}
+
+In Theorem~\ref{thm:range}, the model with the longer description may learn patterns that rarely occur on the new series. Its gain can then be small even if those patterns were expensive to describe. The common ordering in Theorem~\ref{thm:transfer} guarantees that the most valuable patterns for the new series were acquired first, accounting for their description cost.
+
+With a fixed conditional law and nested sets of functions, every new term in \eqref{eq:two} has nonnegative value. This is a population result. A finite test period can show a loss even when the expected gain is positive. A change in the conditional law can also make the expected gain itself negative.
+
+Suppose a learned function of the past, \(f(C)\), enters the forecast with coefficient \(b\). Let its coefficient in the new series be \(\beta\), with all other terms orthogonal to \(f\) and the same forecast variance as before. Expanding the residual shows that adding this term to the forecast saves
+\begin{equation}
+ \frac{\E_Q f(C)^2}{2\sigma^2}\big[\beta^2-(b-\beta)^2\big]
+ \label{eq:coefficient}
+\end{equation}
+nats per observation. Even with both coefficients positive, a forecast that gives the pattern more than twice its actual weight loses accuracy. Another possibility is that further training changes the way the model uses previously learned patterns. The fitted models need not use nested sets of functions, and our runs cannot distinguish these explanations.
+
+\subsection{Evidence from two coding procedures}
+
+We also estimate model description length by requential coding \citep{qiu2026}. A teacher generates possible futures for shared histories and a student learns to predict them. The cumulative divergence between their predictions estimates the leading term of the communication cost. Appendix~\ref{app:coding} shows why this term coincides with the expected discrete area for a fixed teacher in the model of Section~\ref{sec:value}. In our experiments the teacher changes as it learns.
+
+For each coding estimate from the short run, the Spearman correlation with subsequent improvement across generators exceeds 0.85 on fresh simulations. The mean correlation across GIFT-Eval tasks is below 0.10 in both cases. The recent decline in held-out loss gives similar results (Appendix~\ref{app:results}). These are descriptive results for one architecture and one initialization. Many comparisons share models or datasets. The training budgets differ in the number of optimization steps and the time scale of weight averaging.
+
+\subsection{Implications for pretraining}
+
+\citet{su2026} study how the composition of a training mixture affects average performance on other tasks. \citet{hongmin2026} gives a counterexample in which a measure of total structure favors a corpus with lower accuracy on a particular probe. Our results show how much variation is possible even with a common conditional law and identical learning curves. They also give a sufficient condition for optimal transfer under a description budget.
+
+A measurement made during pretraining can reveal how much the model is still learning about the training distribution. Its value on new data depends on which patterns the forecast uses. On the Saugeen River, even knowing that further training improved daily forecasts would have led to the wrong choice for monthly forecasts.
+
+\clearpage
+\bibliography{references}
+\clearpage
+\appendix
+\input{details}
+\end{document}

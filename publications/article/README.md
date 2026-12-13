@@ -1,4 +1,6 @@
-# Research article
+# Earlier research article
+
+The [current CPAL manuscript](../cpal2027/README.md) builds on the experiment tables in this directory. See the [document history](../README.md) for fixed revisions.
 
 [Read the article](main.pdf): *Epiplexity and Transfer in Synthetic Time-Series Pretraining*
 (19 pages including references and appendices).
@@ -19,9 +21,7 @@ derives the dependence of learning-curve areas on the scoring rule.
 
 The [technical report](../technical_report/README.md) describes our `episynth`
 library, architecture, interfaces, and executable examples. The
-[journal](../journal/journal.tex) retains the broader research notes. This
-directory is the current research manuscript and supersedes the earlier
-`publications/paper/` outline.
+[journal](../journal/journal.tex) retains the broader research notes. The [original outline](../paper/README.md) predates both manuscripts.
 
 ## Build and reproduce
 

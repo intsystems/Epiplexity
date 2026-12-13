@@ -1,6 +1,6 @@
 # episynth technical report
 
-[Read the report](main.pdf) · [LaTeX source](main.tex) · [Research article](../article/README.md)
+[Read the report](main.pdf) · [LaTeX source](main.tex) · [Companion analysis](../article/README.md) · [Current manuscript](../cpal2027/README.md)
 
 Can a learning curve help choose a synthetic generator for forecast pretraining?
 Sections 1–2 introduce epiplexity and work through the prequential estimate
@@ -30,7 +30,7 @@ eight-page budget, cross-references, and text overflow, and records source
 and PDF hashes in [data/build_verification.json](data/build_verification.json).
 Source hashes use LF line endings so that LF and CRLF checkouts agree.
 The report shares the prequential transfer figure and the cross-method
-correlation table with the research article.
+correlation table with the earlier research article.
 
 ## Reproduce the measurements and validation
 
