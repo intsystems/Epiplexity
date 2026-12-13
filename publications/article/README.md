@@ -17,6 +17,14 @@ separates excess prequential area from description length, and studies
 transfer through a restricted model of predictive mechanisms. Appendix B
 derives the dependence of learning-curve areas on the scoring rule.
 
+The [six-page supplement](temporal_identifiability/supplement.pdf) gives an
+exact source-selection error and CRPS penalty for two Gaussian lag processes.
+Sections S5 and S6 prove and test the two theorems in Section 8, including
+an example of power-law area growth at bounded description length and a
+sharp transfer bound for imperfect alignment.
+[Sources, simulations and archived comparisons](temporal_identifiability/README.md)
+are in a separate directory.
+
 The [technical report](../technical_report/README.md) describes our `episynth`
 library, architecture, interfaces, and executable examples. The
 [journal](../journal/journal.tex) retains the broader research notes. This
@@ -34,8 +42,9 @@ python build_report.py
 ```
 
 Compilation requires pdfLaTeX and BibTeX. Committed tables and figures also
-allow `build_report.py` to run on its own. It checks the nineteen-page budget,
-unresolved references, and overflowing boxes, and records PDF and source hashes.
+allow `build_report.py` to build both PDFs on its own. It checks both documents
+for unresolved references and overflowing boxes. It also checks the nineteen-page
+limit for the main article and records its PDF and source hashes.
 
 `reproduce.py` runs the following scripts in order:
 
@@ -46,6 +55,9 @@ unresolved references, and overflowing boxes, and records PDF and source hashes.
   CRPS/KL ranking reversal from expected scores.
 - `make_plots.py` generates the comparison figures, seeded generator samples,
   and GIFT-Eval gallery. The GIFT-Eval figure uses the stored histories below.
+- `plot_coding_transfer.py` pairs the archived coding estimates with downstream scores.
+- The scripts in `temporal_identifiability/` simulate the lag processes,
+  check the two main theorems and render the supplementary tables and plot.
 
 The original training was conducted by Danila Chernousov and archived at commit
 `7d2b001d972169efdb19e3c8e256a182ba4c09f8`. Reproduction here recomputes its analysis.

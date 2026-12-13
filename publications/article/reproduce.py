@@ -1,4 +1,4 @@
-"""Recompute the archived experiment analysis and article figures."""
+"""Recompute the article analysis, supplementary experiments and figures."""
 
 import subprocess
 import sys
@@ -12,6 +12,9 @@ if __name__ == "__main__":
         "prepare_tables.py",
         "make_plots.py",
         "plot_coding_transfer.py",
+        "temporal_identifiability/experiment.py",
+        "temporal_identifiability/article_checks.py",
+        "temporal_identifiability/render.py",
     ):
         subprocess.run(
             [sys.executable, str(HERE / script)], cwd=HERE, check=True

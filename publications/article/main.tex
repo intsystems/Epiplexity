@@ -690,12 +690,17 @@ budgets. The open marker denotes the additional Waveform initialization.}
 The area depends on when the loss decreases. Among runs with the same
 starting and final losses, one that stays at higher loss for longer has
 a larger area. Thus the value reflects optimization dynamics as well
-as the predictive structure of the generator. Transfer also depends on
-which regularities are shared with the target series. Varying that overlap
-in a controlled experiment would let us test its contribution to the
-weak rank association. The Waveform repeat illustrates another source
-of variation in the target score, the influence of individual
-benchmark configurations.
+as the predictive structure of the generator. The Waveform repeat also
+shows how individual benchmark configurations affect the target score.
+
+The supplement \href{temporal_identifiability/supplement.pdf}
+{\emph{Temporal identifiability and prequential area}}
+gives a controlled example. Under a sign-equivariant learner, two
+Gaussian sources with opposite lag coefficients have identically
+distributed area curves. Theorems S1 and S2 give the minimax probability
+of choosing the wrong source as a function of target history length
+and the resulting excess CRPS. Sections S5 and S6 give proofs and
+experimental checks of Theorems 1 and 2 in Section~\ref{sec:proposed-theory}.
 
 The fixed architecture and benchmark limit the scope of the comparison.
 The bootstrap intervals describe variation across the evaluated generators.

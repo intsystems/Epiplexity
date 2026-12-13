@@ -1,0 +1,150 @@
+\section{Main Theorem 1 under a known update schedule}\label{sec:lag-main-one}
+The signed area in \eqref{eq:lag-area} depends on the update rule. Here we give
+a discrete source and an estimator for which the hypotheses of Theorem~1 of
+the article can all be proved. Windows in this section are independent.
+
+\textbf{Separation, including the endpoint term.}
+Let $L(n)$ be expected log loss on a fresh window after observing $n$
+training windows, and $L_f(N)$ the expected risk of the reported endpoint.
+Write $\overline A_N=\E A_N$ and let $S_{T_N}$ denote the program length
+in nats of an optimal time-bounded two-part code on the same discrete task.
+Suppose $S_{T_N}=O(1)$ and $L(n)=L_\infty+c n^{-\alpha}+r_n$ for $n\ge1$,
+where $c>0$, $0<\alpha<1$ and $r_n=o(n^{-\alpha})$. Then
+\begin{equation}\label{eq:lag-growth}
+ \overline A_N-S_{T_N}=
+ \frac{c\alpha}{1-\alpha}N^{1-\alpha}
+ -N\{L_f(N)-L(N)\}+o(N^{1-\alpha}).
+\end{equation}
+In particular, $L_f(N)-L(N)=o(N^{-\alpha})$ gives the article's conclusion.
+
+\begin{proof}
+Independence gives $\overline A_N=\sum_{n=0}^{N-1}L(n)-NL_f(N)$ by conditioning
+on the past. Add and subtract $NL(N)$. The constant cancels, apart from the
+finite term $L(0)-L_\infty$. Integral comparison gives
+$\sum_{n=1}^{N-1}n^{-\alpha}=N^{1-\alpha}/(1-\alpha)+O(1)$.
+For any $\epsilon>0$, choose $k$ so $|r_n|\le\epsilon n^{-\alpha}$ for $n\ge k$.
+Then $|\sum_{n=1}^{N-1}r_n-Nr_N|$ is bounded by a fixed initial sum plus
+$\epsilon(\sum_{n=k}^{N-1} n^{-\alpha}+N^{1-\alpha})$. Divide by $N^{1-\alpha}$
+and let $N\to\infty$, then $\epsilon\downarrow0$. The bounded code term also
+vanishes on this scale, proving \eqref{eq:lag-growth}.
+\end{proof}
+
+\textbf{A two-state Markov source.}
+Draw independent one-step windows from a stationary binary chain with
+$\Pr(Y=C\mid C)=p=3/4$ and uniform $C$. A fixed program reads the contexts,
+copies each with probability $3/4$ using two fair bits, and evaluates the
+exact product mass by counting matches. For a budget admitting these
+operations, its expected data cost equals $NH(p)$, the conditional entropy.
+No program can have smaller expected data cost by Gibbs' inequality. Thus the
+optimal program length is bounded by this fixed length.
+
+Retain only transitions at indices $1,4,9,\ldots$ for estimation, scoring every
+transition. After $n$ windows set $k=\lfloor\sqrt n\rfloor$ and predict with
+$\widehat p=(B_k+1)/(k+2)$, where $B_k\sim{\rm Bin}(k,p)$ counts retained matches.
+Use this same estimate at the endpoint. For $f(x)=D_{\rm KL}({\rm Ber}(p)\Vert
+{\rm Ber}(x))$, $f(p)=f'(p)=0$ and $f''(p)=1/[p(1-p)]$. Writing $u=\widehat p-p$,
+binomial moments give $\E u^2=p(1-p)/k+O(k^{-2})$, $\E u^3=O(k^{-2})$ and
+$\E u^4=O(k^{-2})$. Taylor expansion through degree three on $|u|\le1/8$ has
+remainder $O(u^4)$. Outside this event the loss is at most $\log(k+2)$ and
+the probability is exponentially small by Hoeffding's inequality. Summing the
+resulting $O(n^{-1})$ remainder gives
+\[
+ L(n)-H(p)=\E f(\widehat p)=1/(2k)+O(k^{-2})=1/(2\sqrt n)+O(n^{-1}),
+ \qquad \overline A_N=\tfrac12\sqrt N+O(\log N).
+\]
+\begin{center}
+\captionof{table}{\label{tab:lag-growth}Area in nats. Exact expectations sum binomial
+masses. We simulated 16,384 independent streams, counting matches between
+successive squares and drawing the retained match separately. SE is the standard
+error of the mean.}
+\smallskip
+{\small\input{data/growth_table}}
+\end{center}
+
+The exact ratio rises from $0.1422$ to $0.4867$ over these budgets.
+More generally, retain a transition whenever $\lfloor n^\alpha\rfloor$
+increases, for $0<\alpha<1$. The same binomial argument gives excess risk
+$\tfrac12 n^{-\alpha}+O(n^{-2\alpha})$. By \eqref{eq:lag-growth},
+$\overline A_N\sim\alpha N^{1-\alpha}/[2(1-\alpha)]$. Changing only the
+update schedule realizes every growth exponent in $(0,1)$ on this one source.
+
+\textbf{Endpoint sensitivity in E3B.}
+For the three continuous OU runs at $2^{24}$ windows (width 256, flat schedule),
+we recomputed the same pre-update sum, averaging $160.3591$ million nats.
+The mean area was $0.3079$ for raw weights, $0.7354$ for an eight-step EMA
+and $-0.9195$ for a 327.68-step EMA, in million nats. This isolates the endpoint
+term in \eqref{eq:lag-growth}. These finite runs cannot establish a power law
+or a discrete program bound for the neural learner.
+
+\clearpage
+\section{Main Theorem 2 and the cost of misalignment}\label{sec:lag-main-two}
+The article's second theorem concerns a restricted description cost. We prove
+the ordering result and quantify how far it can fail when mechanisms are
+selected in a different order on the source and target.
+
+\textbf{Selection and target gain.}
+Let $Y=\sum_{j=1}^d f_j(C)+\varepsilon$ with independent noise
+$\varepsilon\sim\N(0,\sigma^2)$. Under each source $P$ and target $Q$ the
+same mechanisms are centered and pairwise orthogonal, with
+$v_j^D=\E_D f_j^2$ for $D=P,Q$. The forecast for $J$ is Gaussian with mean
+$\sum_{j\in J}f_j(C)$ and variance $\sigma^2$. Let $c(J)=\sum_{j\in J}s_j$,
+$s_j>0$, be the description cost above a common overhead, and put
+$r_j^D=v_j^D/s_j$. If all sources and the target admit a common nonincreasing
+order of these densities, greater or equal selected cost implies greater or
+equal target MSE gain. Each selected set also maximizes gain among all subsets
+of at most its cost.
+
+\begin{proof}
+Expanding the squared residual, all cross terms vanish. The source negative
+log likelihood in expectation is $\frac12\log(2\pi e\sigma^2)+
+\sum_{j\notin J}v_j^P/(2\sigma^2)$. Adding $j$ to the code thus changes cost
+plus $N$ times risk by $s_j-Nv_j^P/(2\sigma^2)$. Excluding ties selects
+$J_P=\{j:r_j^P>2\sigma^2/N\}$. The same residual expansion on $Q$ gives
+the gain over zero prediction, $G(J)=\sum_{j\in J}s_j r_j^Q$.
+The selected prefixes are nested, their costs strictly increase with length,
+and all target contributions are nonnegative. This proves monotonicity.
+
+For any nonempty proper $J$ and any competitor $K$ with $c(K)\le c(J)$, define
+$h=\min_{i\in J}r_i^Q$, $u=\max_{j\notin J}r_j^Q$.
+Since $c(K\setminus J)\le c(J\setminus K)$ and $h\ge0$,
+\begin{equation}\label{eq:lag-inversion}
+ G(K)-G(J)\le u c(K\setminus J)-h c(J\setminus K)
+ \le (u-h)_+ c(K\setminus J).
+\end{equation}
+For a target-ordered prefix $u\le h$. The empty and full prefixes are
+immediate by positivity of costs and nonnegativity of gains.
+\end{proof}
+
+\textbf{An approximate ordering.}
+If $|r_j^P-r_j^Q|\le\delta$ for every $j$, the source threshold implies
+$u-h\le2\delta$ for $J=J_P$. Hence $G(K)-G(J_P)\le2\delta\, c(K\setminus J_P)$
+whenever $c(K)\le c(J_P)$. The factor two is sharp. Take two unit costs,
+$\lambda=2\sigma^2/N>\delta>0$, $r^P=(\lambda+\epsilon,\lambda)$ and
+$r^Q=(\lambda+\epsilon-\delta,\lambda+\delta)$. The source selects $\{1\}$.
+Switching to $\{2\}$ gains $2\delta-\epsilon$ as $\epsilon\downarrow0$.
+Applying this bound requires information about the target densities.
+
+\textbf{Controlled change of order.}
+Use six independent Gaussian context coordinates as lag features $f_j(C)=C_j$,
+$\sigma^2=1$, $N=2$, $s=(1,2,1,2,1,2)$ and $r^Q=(4,3,2,1,1/2,1/4)$.
+For each subset $J$, set $r_j^P=2$ inside $J$ and $1/2$ outside, taking
+$v_j^D=s_j r_j^D$ as the coordinate variances. We minimized the population
+objective over all 64 subsets for each of the 64 sources. Every optimum
+equaled its designated set. We verified \eqref{eq:lag-inversion} for all
+applicable pairs and scored the seven prefixes and one reversal on the same
+$2^{18}$ fresh target windows. With $V=15-G(J)$, the Gaussian moment
+calculation in Section~\ref{sec:lag-id} gives
+$\E\,\crps=(\sqrt{2(2+V)}-1)/\sqrt\pi$.
+
+\begin{center}
+\captionof{table}{\label{tab:lag-mechanisms}Population optima and paired target
+evaluations. MC reports means with one standard error. The last row violates
+the common ordering.}
+\smallskip
+{\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.07}\input{data/mechanisms_table}}
+\end{center}
+
+Raising cost from 3 to 5 while changing the selected set from $\{1,2\}$
+to $\{4,5,6\}$ reduced the exact gain from 10 to 3. This is covariate shift
+under a fixed conditional law. The sign reversal in Section~\ref{sec:lag-area}
+changes the conditional law itself, outside the assumptions of Main Theorem~2.

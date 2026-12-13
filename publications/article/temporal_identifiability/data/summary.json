@@ -1,0 +1,39 @@
+{
+  "seed": 771321,
+  "pilot": {
+    "prefixes": 131072,
+    "last_positive_fit": 0.6036158016016258,
+    "last_negative_fit": -0.6036158016016258,
+    "final_population_area_nats": -360.1382865619962,
+    "max_loss_gap": 0.0,
+    "max_population_area_gap": 0.0,
+    "max_heldout_area_gap": 0.0,
+    "control_max_population_area_gap": 6.514574751336625,
+    "matched_crps_mc": 0.45231116200271704,
+    "mismatched_crps_mc": 0.8663214490563577,
+    "matched_crps": 0.4513516668382051,
+    "mismatched_crps": 0.8645532616577033,
+    "outside_pointwise": [
+      4
+    ],
+    "outside_simultaneous": []
+  },
+  "pairs_of_paths": 80,
+  "prefixes_checked": 10485760,
+  "median_control_max_gap": 6.978306980711611,
+  "strata": 66,
+  "history_trials": 1000000,
+  "max_abs_error_difference": 0.002929999999999988,
+  "max_abs_excess_difference": 0.0031516637310833873,
+  "next_step_strata": 58,
+  "max_abs_next_difference": 0.003344844458049445,
+  "archive": {
+    "n_sources": 11,
+    "n_tasks": 55,
+    "rho_source": 0.9545454545454546,
+    "mean_rho_transfer": -0.02396694214876034,
+    "agreed": 1512,
+    "pairs": 3025,
+    "same_rank_as_nll_slope": true
+  }
+}
