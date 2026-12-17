@@ -4,12 +4,12 @@
 > research roadmap, member assignments, milestones, and venue notes.
 > The four-estimator list and dates below are historical.
 > For the current implementation and completed experiments, see the
-> [project description](../description.md), [episynth documentation](../../src/episynth/README.md),
-> [Sphinx architecture](../../doc/source/architecture.rst), and
-> [technical report](../technical_report/README.md).
+> [project description](../description.md), [episynth documentation](../../../../src/episynth/README.md),
+> [Sphinx architecture](../../../../doc/source/architecture.rst), and
+> [technical report](../../../technical_report/README.md).
 
 **Role.** Owner of the central estimator: the prequential area of Eq. (2) in
-[`notes/epiplexity.pdf`](../notes/epiplexity.pdf) (Section 3.1). The same member recovers $S_T$
+[`notes/epiplexity.pdf`](../../literature_review/epiplexity.pdf) (Section 3.1). The same member recovers $S_T$
 from a sweep over widths and depths (Section 3.3). Every other estimator is compared with this one.
 
 ## Research question (RQ1)

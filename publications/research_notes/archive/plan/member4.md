@@ -4,9 +4,9 @@
 > research roadmap, member assignments, milestones, and venue notes.
 > The four-estimator list and dates below are historical.
 > For the current implementation and completed experiments, see the
-> [project description](../description.md), [episynth documentation](../../src/episynth/README.md),
-> [Sphinx architecture](../../doc/source/architecture.rst), and
-> [technical report](../technical_report/README.md).
+> [project description](../description.md), [episynth documentation](../../../../src/episynth/README.md),
+> [Sphinx architecture](../../../../doc/source/architecture.rst), and
+> [technical report](../../../technical_report/README.md).
 
 **Role.** Owner of the data generators, the classical and fast complexity measures, the study of
 seed variance, and the repository (package, CI, documentation, Docker).

@@ -37,9 +37,10 @@ Publications
   (CPAL 2027 manuscript). See its `build and analysis instructions <publications/cpal2027/README.md>`_.
 * **Use the library:** see the `episynth documentation <https://intsystems.github.io/Epiplexity/>`_
   and the `technical report with runnable examples <publications/technical_report/README.md>`_.
-* **Explore the results:** see the `publications index <publications/README.md>`_ for the earlier
-  generator study, its two supplements, fixed citation versions, and historical material.
-  The `experiment archive <experiments/episynth/README.md>`_ locates the runs and data.
+* **Read the blog:** see the `Epiplexity blog post <publications/blogpost/README.md>`_.
+* **Explore the research:** the `research notes <publications/research_notes/README.md>`_
+  collect the earlier study, both supplements, and the archive. The
+  `experiment archive <experiments/episynth/README.md>`_ locates the runs and data.
 
 Measurement methods
 ===================
@@ -60,7 +61,7 @@ The library also provides a Bayesian log-loss reference for the **OU** generator
 See the `measurement guide <https://intsystems.github.io/Epiplexity/measurements.html>`_
 for units, inputs, and commands. The
 `CPU notebook <https://github.com/intsystems/Epiplexity/blob/main/experiments/demos/demo_estimators.ipynb>`_
-and `meeting slides <https://github.com/intsystems/Epiplexity/blob/main/publications/slides/poc_prequential/episynth_poc_prequential.pdf>`_
+and `meeting slides <publications/research_notes/archive/slides/poc_prequential/episynth_poc_prequential.pdf>`_
 show the three estimators and compare their measurements with archived CRPS.
 
 Repository layout
@@ -76,8 +77,8 @@ Repository layout
                        series (configs, training curves, held-out losses, GIFT-Eval summaries,
                        analysis tables, figures, scripts)
     doc/               Sphinx documentation (autodoc); GitHub Pages publication is manual
-    publications/      papers and supporting material; start with publications/README.md
-                       cpal2027/ is the current paper; article/data/ holds the shared study tables
+    publications/      CPAL manuscript, technical report, blog, and research notes
+                       article/ supplies shared evidence and preserves earlier links
     pyproject.toml     package metadata (name = episynth)
     README.rst         this file
 

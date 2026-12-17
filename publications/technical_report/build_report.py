@@ -1,11 +1,10 @@
 """Compile and check the library report."""
-import sys
+
 from pathlib import Path
 
+from build_document import build
+
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
 
 if __name__ == "__main__":
-    from build_document import build
-
     build(HERE, max_pages=8)

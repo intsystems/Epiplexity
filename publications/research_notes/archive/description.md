@@ -43,7 +43,7 @@ analysis + GIFT-Eval evaluation → tables, plots, generator comparisons
 
 ## Measurement-method scope
 
-The [measurement contracts](../doc/source/measurements.rst) describe three implemented estimators.
+The [measurement contracts](../../../doc/source/measurements.rst) describe three implemented estimators.
 Prequential coding decomposes accumulated loss into model and data costs in bits.
 Requential coding estimates cumulative teacher–student KL in bits and supports encoding and replay with finite ordered random coding.
 Predictive V-information measures the paired test loss reduction from providing forecast context, in bits per window.
@@ -54,9 +54,9 @@ The OU reference computes Bayesian predictive log-loss for a known process.
 The complete reference is generated from the actual annotated Python definitions,
 including constructor and public method docstrings:
 
-- [Architecture](../doc/source/architecture.rst)
-- [API reference](../doc/source/api.rst)
-- [Adding an estimator](../doc/source/extending.rst)
+- [Architecture](../../../doc/source/architecture.rst)
+- [API reference](../../../doc/source/api.rst)
+- [Adding an estimator](../../../doc/source/extending.rst)
 
 The shared contract is:
 
@@ -77,7 +77,7 @@ class EpiplexityEstimator(Protocol):
 Prequential results contain `model_part_bits` and `data_part_bits`; it also returns
 `total_bits` and `n_windows`. Per-window training losses are saved in nats and
 converted to bits by dividing by `ln(2)`; the model part is the area above the
-held-out final loss. See the [experiment protocol](../doc/source/experiments.rst).
+held-out final loss. See the [experiment protocol](../../../doc/source/experiments.rst).
 
 V-information returns predictive entropies, their paired test difference and standard error
 in bits per window, plus split, normalization, fitting and selection metadata.
@@ -85,7 +85,7 @@ It is available as `build("v_information")` or `estimator=v_information`; constr
 settings go in `estimator_config`. See `experiments/demos/v_information.json`.
 
 Use `build("requential")` for direct estimation or `build("requential", mode="orc")` to write a replayable stream.
-The [CPU example](../experiments/demos/requential.json) supplies a small waveform training budget.
+The [CPU example](../../../experiments/demos/requential.json) supplies a small waveform training budget.
 
 ## Stack
 
@@ -117,7 +117,7 @@ to main. Automatic publication is disabled as required by the course; to publish
 use **Actions → docs → Run workflow** with branch `main`. A successful manual run
 publishes through GitHub Pages artifacts. Select
 **Settings → Pages → Source: GitHub Actions** once. Full local/online deployment
-instructions are in [Installation and deployment](../doc/source/installation.rst).
+instructions are in [Installation and deployment](../../../doc/source/installation.rst).
 
 Recorded large series and their artifact locations are described in
-[experiments/episynth/README.md](../experiments/episynth/README.md).
+[experiments/episynth/README.md](../../../experiments/episynth/README.md).

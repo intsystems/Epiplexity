@@ -14,7 +14,7 @@ import numpy as np
 plt.switch_backend("Agg")
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[4]
 OUT = HERE / "figures"
 OUT.mkdir(exist_ok=True)
 plt.rcParams.update(

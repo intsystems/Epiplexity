@@ -4,12 +4,12 @@
 > research roadmap, member assignments, milestones, and venue notes.
 > The four-estimator list and dates below are historical.
 > For the current implementation and completed experiments, see the
-> [project description](../description.md), [episynth documentation](../../src/episynth/README.md),
-> [Sphinx architecture](../../doc/source/architecture.rst), and
-> [technical report](../technical_report/README.md).
+> [project description](../description.md), [episynth documentation](../../../../src/episynth/README.md),
+> [Sphinx architecture](../../../../doc/source/architecture.rst), and
+> [technical report](../../../technical_report/README.md).
 
 **Role.** Owner of the requential estimator for classifiers (Eq. 4 and Section 3.2 of
-[`notes/epiplexity.pdf`](../notes/epiplexity.pdf)). Owner of the experiments that separate
+[`notes/epiplexity.pdf`](../../literature_review/epiplexity.pdf)). Owner of the experiments that separate
 structure from noise.
 
 ## Research questions (RQ2 and open question 5)

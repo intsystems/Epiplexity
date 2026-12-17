@@ -4,9 +4,9 @@
 > research roadmap, member assignments, milestones, and venue notes.
 > The four-estimator list and dates below are historical.
 > For the current implementation and completed experiments, see the
-> [project description](../description.md), [episynth documentation](../../src/episynth/README.md),
-> [Sphinx architecture](../../doc/source/architecture.rst), and
-> [technical report](../technical_report/README.md).
+> [project description](../description.md), [episynth documentation](../../../../src/episynth/README.md),
+> [Sphinx architecture](../../../../doc/source/architecture.rst), and
+> [technical report](../../../technical_report/README.md).
 
 The team has four members and uses one repository and one paper for two courses:
 
@@ -16,7 +16,7 @@ The team has four members and uses one repository and one paper for two courses:
   [page](https://intsystems.github.io/ru/course/rnd_in_ai/index.html)).
 
 The primary venue is CPAL 2027: abstract on 23.11, paper on 05.12 ([`venues.md`](venues.md)). Background, notation and
-equation numbers come from the literature review [`notes/epiplexity.pdf`](../notes/epiplexity.pdf).
+equation numbers come from the literature review [`notes/epiplexity.pdf`](../../literature_review/epiplexity.pdf).
 Each member has a plan of their own:
 
 | | Member 1 | Member 2 | Member 3 | Member 4 |

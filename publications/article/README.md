@@ -1,13 +1,13 @@
 # Epiplexity and Transfer in Synthetic Time-Series Pretraining
 
 [Article PDF (19 pages)](main.pdf) · [LaTeX](main.tex) · [Bibliography](references.bib) ·
-[Fixed revisions](../README.md#document-history)
+[Fixed revisions](../README.md#document-history) · [Research notes](../research_notes/README.md)
 
 This earlier study reports the original eleven-generator comparison and
 develops the coding and transfer analysis. The [current CPAL paper](../cpal2027/README.md)
 is a separate manuscript. It uses some of the shared experiment tables here,
 as do the [technical report](../technical_report/README.md) and
-[prequential-coding slides](../slides/poc_prequential/README.md).
+[prequential-coding slides](../research_notes/archive/slides/poc_prequential/README.md).
 
 | Supplement | Read | Reproduce |
 | --- | --- | --- |

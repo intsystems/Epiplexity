@@ -4,9 +4,9 @@
 > research roadmap, member assignments, milestones, and venue notes.
 > The four-estimator list and dates below are historical.
 > For the current implementation and completed experiments, see the
-> [project description](../description.md), [episynth documentation](../../src/episynth/README.md),
-> [Sphinx architecture](../../doc/source/architecture.rst), and
-> [technical report](../technical_report/README.md).
+> [project description](../description.md), [episynth documentation](../../../../src/episynth/README.md),
+> [Sphinx architecture](../../../../doc/source/architecture.rst), and
+> [technical report](../../../technical_report/README.md).
 
 **Role.** Owner of the Bayesian estimators, the bridge from Bayes to MDL, and the manuscript
 (editor). This is the part that ties the project to the Bayesian course.
