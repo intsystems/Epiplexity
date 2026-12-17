@@ -4,6 +4,7 @@ import csv
 import sys
 from pathlib import Path
 from shutil import copyfile
+from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -143,7 +144,14 @@ def main() -> None:
     render_v_information(
         list(v_info.values()), FIGURES / "v_information_vs_crps"
     )
-    render_requential(list(req.values()), FIGURES / "requential_vs_crps_2m")
+    # The archival renderer requires new files. Replace the article copies
+    # only once both formats have been generated successfully.
+    with TemporaryDirectory(dir=FIGURES) as tmp:
+        stem = Path(tmp) / "requential_vs_crps_2m"
+        render_requential(list(req.values()), stem)
+        for suffix in (".png", ".pdf"):
+            figure = stem.with_suffix(suffix)
+            figure.replace(FIGURES / figure.name)
     arrows([(pre[k], row) for k, row in req.items()])
     for name in ("prequential_to_requential_crps_2m.png", "v_information_vs_crps.png"):
         copyfile(FIGURES / name, BLOG_IMAGES / name)

@@ -1,0 +1,125 @@
+\section{Controlled experiments}\label{sec:lag-simulation}
+We check three predictions separately. The coupling should preserve the whole
+loss record. The error of the sign test should follow \eqref{eq:lag-beta}.
+Finally, that error should determine the cost of selecting the wrong forecast.
+The simulations evaluate realized scores on generated outcomes so the third
+check does not simply multiply an empirical error rate by a theoretical cost.
+
+\textbf{Paired training paths.}
+In the original run, $\ell=32$ and $a=0.6$. We simulated a stationary path of
+$\ell+131{,}072$ observations and constructed its sign-reversed counterpart
+using the block signs in Theorem~\ref{th:lag-area}. We fitted two online ridge
+regressions with $\lambda=5$, initial coefficient zero and known innovation
+variance. Each prediction used the estimate from the previous prefix.
+For every fitted coefficient $b_n$ we computed the population endpoint
+\[
+ L_s(b_n)=\tfrac12\log(2\pi\sigma^2)+\tfrac12
+              +\frac{(sa-b_n)^2}{2\sigma^2}.
+\]
+We also computed its empirical counterpart on a fixed independent sample of
+4,096 lag pairs, reflecting their responses for the negative source. Evaluating
+the quadratic loss from the three second moments gives all empirical endpoints
+in linear time.
+
+The final slopes were $+0.603616$ and $-0.603616$. The largest absolute
+difference in pre-update losses or areas was zero in double precision, for
+both endpoints. The common final population-reference area was $-360.14$
+nats. The pre-update sum is realized on one path and can fall below the
+population reference. Theorem~\ref{th:lag-area} allows either sign of the common area.
+
+\textbf{Replication and a check on the assumption.}
+We repeated the paired experiment on 16 independently simulated paths at each
+of five settings,
+\[
+ (\ell,a)\in\{(8,0.6),(32,0.3),(32,0.6),(32,0.85),(64,0.6)\}.
+\]
+All $80\times131{,}072=10{,}485{,}760$ prefix comparisons agreed exactly.
+As a negative control, on those same paths we centered both ridge penalties
+at $+0.5$, adding $5/2$ to both numerators. This violates
+\eqref{eq:lag-equivariance} already at initialization. The maximum absolute
+population-reference area difference was positive in all 80 replications,
+with a median of $6.98$ nats ($6.51$ in the original run).
+
+\textbf{Sign selection and forecast loss.}
+The original simulation drew 250,000 independent target signs with equal
+probabilities. Each trial supplied 32 independent lag pairs from that sign
+and one fresh evaluation pair. We retained the first $m$ identification pairs,
+which are sufficient by Theorem~\ref{th:lag-test}. We scored both experts on the
+same outcome and subtracted the realized CRPS of the correctly signed expert
+from that of the selected expert. Mean matched and mismatched scores were
+$0.45231$ and $0.86632$, compared with $0.45135$ and $0.86455$ in theory.
+
+\begin{center}
+\captionof{table}{\label{tab:lag-primary}Selected history lengths at $\ell=32$ and
+$a=0.6$. MC denotes Monte Carlo estimates. Sign errors have pointwise 95\%
+Clopper--Pearson intervals. The last column uses one standard error of the
+paired score difference. Each row uses the same 250,000 trials.}
+\smallskip
+{\small\setlength{\tabcolsep}{4.0pt}\renewcommand{\arraystretch}{1.08}
+\input{data/pilot_table}}
+\end{center}
+At $m=4$ the theoretical probability lies just below the lower limit. This
+occurs at one of the 33 tested lengths. The intervals give no simultaneous
+coverage guarantee for the curve. As a further check, we used exact intervals
+with marginal error $0.05/33$. By the union bound these cover the whole curve
+with probability at least $0.95$, even though the trials are reused.
+All 33 predictions fell inside these intervals. At $m=32$ only 21 decisions
+were wrong, so relative Monte Carlo uncertainty remains substantial.
+
+\clearpage
+\section{Ordered histories and comparison with archived runs}\label{sec:lag-checks}
+\textbf{Testing from a contiguous history.}
+For each of the five settings in Section~\ref{sec:lag-simulation} we drew
+100,000 independent histories per sign, one million in total. Each history
+started with $\ell$ independent standard normals and continued for $\ell$
+steps under \eqref{eq:lag-law}. We computed the decision only from the prefix
+of length $\ell+m$ for $m\in\{0,1,2,4,8,16,32\}$ with $m\le\ell$. Across the
+66 combinations of sign, lag, magnitude and history length, the largest
+absolute deviations from theory were $0.00293$ in error probability and
+$0.00316$ or less in mean excess CRPS on a fresh pair.
+
+\begin{center}
+\includegraphics[width=.99\linewidth]{data/identification.pdf}
+\captionof{figure}{\label{fig:lag-grid}The lag is fixed at 32. Lines join theoretical
+values at the displayed pair counts, and markers average the two sign-specific
+estimates. The horizontal scale is $\log_2(1+m)$. Panel A uses
+\eqref{eq:lag-beta}. Panel B uses \eqref{eq:lag-fitted} with the fitted
+coefficients. It ends before the first repeated residue class.}
+\end{center}
+
+\textbf{Scoring the next observation with learned experts.}
+For $m<\ell$ we also used the next observation of the same trajectory.
+Each of the 16 trained pairs for a given setting supplied the two Gaussian
+means for 6,250 histories per sign. We used the positive fitted slope $b$
+and its negative, with $\sigma^2$ fixed. The comparison expert always had
+the correct sign and the same fitted magnitude. Across 58 strata the largest
+absolute difference between the observed mean excess and $p_m$ times the
+average of $\Delta_{a,b}$ over fits was $0.00335$ or less. At $m=8$ and
+$\ell=32$, increasing $a$ from $0.30$ to $0.85$ reduced the observed error
+from $19.793\%$ to $0.0875\%$. The available number of pairs was unchanged.
+
+\textbf{Archived forecasting experiment.}
+The distinction between source learning and transfer also motivates a
+descriptive comparison on the eleven primary Moirai runs at each budget.
+For $M=999{,}424$ and $N=1{,}999{,}872$ windows in the smaller run and
+$B=39{,}999{,}488$ in the larger run, define
+\[
+ S_g=\frac{A_N(g)-A_M(g)}{64(N-M)},\qquad
+ D_g=L_g(N)-L_g(B),\qquad
+ V_{gt}=\log\frac{R_{gt}(N)}{R_{gt}(B)}.
+\]
+Here $L$ is held-out EMA NLL per forecast point and $R$ is the scaled CRPS
+ratio to the same seasonal baseline. The area secant $S$ and the ordinary
+loss slope $[L_g(M)-L_g(N)]/\log(N/M)$ ranked all generators identically.
+Across generators $\rho_{\mathrm{Sp}}(S,D)=0.955$. The mean of the 55 within-task
+Spearman correlations between $S$ and $V_{\cdot t}$ was $-0.024$.
+The larger secant identified the larger CRPS improvement in 1,512 of 3,025
+comparisons. These comparisons share tasks and generators. The two budgets
+are separate fits with different EMA time constants and overlapping training
+seeds. This observation does not establish sign symmetry in Moirai.
+
+\textbf{Interpretation.}
+The construction isolates information lost by a scalar source learning
+curve. Even perfect knowledge of both curves leaves the target sign
+undetermined until the history spans the lag. Once it does, a likelihood
+ratio computed on the target history quantifies the remaining uncertainty.

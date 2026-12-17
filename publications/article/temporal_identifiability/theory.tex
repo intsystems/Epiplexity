@@ -1,0 +1,163 @@
+A learner can make identical progress on two sources whose optimal forecasts have
+opposite signs. We ask how many observations of a new series are needed to decide
+which source to use. The answer depends on how many pairs of observations span the
+predictive lag. Sections~\ref{sec:lag-main-one} and~\ref{sec:lag-main-two} give
+separate proofs and experiments for Theorems 1 and 2 of the article.
+
+\section{Equal areas for opposite temporal dependence}\label{sec:lag-area}
+Fix an integer $\ell\geq1$, $0<a<1$ and $\sigma^2=1-a^2$. For each sign
+$s\in\{-1,+1\}$ let $P_s$ be the stationary Gaussian law
+\begin{equation}\label{eq:lag-law}
+ X_t=saX_{t-\ell}+\sigma\varepsilon_t,\qquad
+ \varepsilon_t\overset{\mathrm{iid}}{\sim}\N(0,1),\qquad
+ X_t=\sigma\sum_{j=0}^\infty(sa)^j\varepsilon_{t-j\ell}.
+\end{equation}
+The series converges in $L^2$. Each residue class modulo $\ell$ is a stationary
+AR(1) chain of unit variance. Distinct classes use disjoint innovations and are
+independent. Thus every block of $\ell$ consecutive observations has law
+$\N(0,I_\ell)$, while the lag-$\ell$ covariance is $sa$.
+
+\textbf{Prequential protocol.}
+Let $D_n=((x_i,y_i))_{i=1}^n$ with $(x_i,y_i)=(X_i,X_{i+\ell})$ in chronological
+order. A learner returns a conditional density $q_{D_n}(y\mid x)$ after $n$ updates.
+With finite log losses, the signed area in nats at prefix $N$ is
+\begin{equation}\label{eq:lag-area}
+ A_N=\sum_{i=1}^N-\log q_{D_{i-1}}(y_i\mid x_i)-N L_s(q_{D_N}),\qquad
+ L_s(q)=\E_{(U,V)\sim P_s^{\rm pair}}[-\log q(V\mid U)] ,
+\end{equation}
+where $U,Z$ are independent standard normals and $V=saU+\sigma Z$. The final risk
+uses a fresh pair. An independent held-out mean can replace this expectation.
+
+\textbf{Symmetry assumption.}
+For signs $d_i=\pm1$ put $D_n^d=((d_i x_i,-d_i y_i))_{i=1}^n$. For either
+$e=\pm1$, assume at every prefix, including the empty prefix, that
+\begin{equation}\label{eq:lag-equivariance}
+ q_{D_n^d}(-e y\mid e x)=q_{D_n}(y\mid x).
+\end{equation}
+For randomized learners we require this almost surely under a coupling of the seeds. For example, ridge
+regression through the origin with penalty $\lambda>0$ has
+$b_n=\sum_{i\le n}x_iy_i/(\lambda+\sum_{i\le n}x_i^2)$.
+The transformation sends $b_n$ to $-b_n$, so $\N(b_n x,\sigma^2)$ satisfies
+\eqref{eq:lag-equivariance}.
+
+\begin{lagtheorem}[Equality of the full area process]\label{th:lag-area}
+Under \eqref{eq:lag-equivariance} there exists a coupling of the two stationary
+training paths for which every pre-update loss and every $A_N$ agree almost
+surely, simultaneously for all $N$. The result holds for population endpoints
+and for correspondingly coupled held-out pairs. Hence the entire sequences of
+areas have the same distribution under the two signs. If the target sign
+is unknown, even an arbitrary number of independent target histories of length
+at most $\ell$ together with both source records give minimax sign error $1/2$,
+provided the source records are independent of the target and their law is fixed.
+\end{lagtheorem}
+
+\begin{proof}
+On a two-sided $P_+$ path put $d_t=(-1)^{\lfloor(t-1)/\ell\rfloor}$ and
+$\widetilde X_t=d_tX_t$. Since $d_{t-\ell}=-d_t$, the series in
+\eqref{eq:lag-law} becomes the series with coefficient $-a$ and innovations
+$d_t\varepsilon_t$, which remain independent standard normals. Hence
+$\widetilde X\sim P_-$. Every overlapping training pair transforms consistently
+as $(d_i x_i,-d_i y_i)$. Apply \eqref{eq:lag-equivariance} to $D_{i-1}$ with
+$e=d_i$ to obtain equality of the $i$th losses. Independently of training, the
+map $(U,V)\mapsto(U,-V)$ sends $P_+^{\rm pair}$ to $P_-^{\rm pair}$.
+Applying \eqref{eq:lag-equivariance} with $e=1$ to $D_N$ proves equality of the
+held-out losses pointwise, and integration proves equality of the population
+risks. Substitution in \eqref{eq:lag-area} gives the result at every prefix.
+
+For the decision claim, a history of length $d\le\ell$ has law $\N(0,I_d)$
+under either sign. The full observation law is therefore the same product
+measure. If a rule outputs $+1$ with probability $p$ under this law, its two
+errors are $1-p$ and $p$. Their maximum is at least $1/2$, attained by a fair coin.
+Overlapping histories need not have this product law.
+\end{proof}
+
+Independent training runs need only agree in law. The result concerns the
+prequential proxy for a specified learner. It makes no assertion about equality
+of shortest descriptions under a computational budget.
+
+\clearpage
+\section{How much target history identifies the source?}\label{sec:lag-id}
+
+An unknown target sign $s$ generates one history $H=(X_1,\ldots,X_{\ell+m})$
+with $0\le m\le\ell$. The lag and $a$ are known. A selector commits to one of
+two experts $F_j(\cdot\mid u)=\N(ja u,\sigma^2)$, $j\in\{-1,+1\}$.
+It uses $H$ and may use both source records and randomization. These auxiliary
+inputs are independent of $H$ with a law fixed across signs. After the decision,
+we draw a fresh target pair $(U,V)$ independent of all inputs given $s$. Write $R_s(j)=\E_s\,\crps(F_j(\cdot\mid U),V)$ in original units.
+
+\begin{lagtheorem}[Exact testing and transfer risks]\label{th:lag-test}
+Among all such selectors, the minimax sign error and minimax excess CRPS are
+\begin{align}
+ p_m&=\inf_{\widehat s}\max_{s=\pm1}\Pr_s(\widehat s\ne s)
+ =\begin{cases}
+ 1/2,&m=0,\\
+ I_{(1-a)/2}(m/2,m/2),&1\le m\le\ell,
+ \end{cases}\label{eq:lag-beta}\\
+ \inf_{\widehat s}\max_{s=\pm1}\E_s[R_s(\widehat s)-R_s(s)]
+ &=\Delta_a p_m,\qquad
+ \Delta_a=\frac{2}{\sqrt{\pi}}\big(\sqrt{1+a^2}-\sqrt{1-a^2}\big).
+ \label{eq:lag-risk}
+\end{align}
+Here $I_z(u,v)$ is the beta distribution function with shapes $u,v$.
+Both optima are attained by the sign of
+$T_m=\sum_{i=1}^{m} X_i X_{i+\ell}$ with a fair coin at zero.
+\end{lagtheorem}
+
+\begin{proof}
+The first $\ell$ coordinates have the same law under both signs. For
+$m\le\ell$, the pairs $(U_i,V_i)=(X_i,X_{i+\ell})$, $i\le m$, lie on distinct
+chains. They are independent, and the remaining first-block coordinates are
+independent of them. The conditional densities in \eqref{eq:lag-law} give
+\[
+ \log\frac{dP_+^H}{dP_-^H}(H)
+ =\sum_{i=1}^m\frac{(V_i+aU_i)^2-(V_i-aU_i)^2}{2\sigma^2}
+ =\frac{2a}{\sigma^2}T_m .
+\]
+The independent source records contribute a likelihood ratio of one.
+With equal prior probabilities, minimizing conditional error chooses the larger
+likelihood. The map $V_i\mapsto -V_i$ interchanges the laws and reverses $T_m$,
+so this rule has identical errors under both signs. Its worst error equals its
+Bayes error, a lower bound on every rule's worst error. This also proves the
+fair-coin result for $m=0$ or any shorter history.
+
+For $m>0$, under $P_+$ the standardized sums and differences of each Gaussian
+pair are independent standard normals. Hence
+\[
+ B=\sum_{i=1}^m\frac{(U_i+V_i)^2}{2(1+a)},\qquad
+ C=\sum_{i=1}^m\frac{(U_i-V_i)^2}{2(1-a)}
+ \quad\text{are independent }\chi^2_m\text{ variables}.
+\]
+Now $2T_m=(1+a)B-(1-a)C$. Thus $T_m<0$ iff $B/(B+C)<(1-a)/2$.
+For $(z,t)=(B/(B+C),B+C)$ the inverse Jacobian has determinant $t$.
+The joint density is proportional to $[z(1-z)]^{m/2-1}t^{m-1}e^{-t/2}$ on
+$(0,1)\times(0,\infty)$, giving the beta law in \eqref{eq:lag-beta}.
+
+For the score, let $W,W'$ be independent forecast draws conditional on $U$,
+independent of $V$ given $U$. The CRPS identity
+(\href{https://doi.org/10.1198/016214506000001437}{Gneiting and Raftery, 2007}) gives
+$R_s(j)=\E_s|W-V|-\tfrac12\E_s|W-W'|$. The two differences are centered
+Gaussian with variances $2\sigma^2+(j-s)^2a^2$ and $2\sigma^2$, respectively.
+Using $\E|Z|=\sqrt{2v/\pi}$ for $Z\sim\N(0,v)$ yields $R_s(s)=\sigma/\sqrt\pi$ and
+$R_s(-s)-R_s(s)=\Delta_a$. Conditional independence of the evaluation pair
+makes every rule's excess exactly $\Delta_a\Pr_s(\widehat s\ne s)$.
+\end{proof}
+
+\textbf{Fitted experts and forecasting the next observation.}
+Condition on a pair of fitted coefficients $\pm b$ with $b>0$ and known
+variance $\sigma^2$. The calculation above replaces $(j-s)a$ by $jb-sa$.
+Relative to the correctly signed \emph{fitted} expert, the excess is
+$p_m\Delta_{a,b}$, where
+\begin{equation}\label{eq:lag-fitted}
+ \Delta_{a,b}=\sqrt{2/\pi}\left(
+ \sqrt{2\sigma^2+(a+b)^2}-\sqrt{2\sigma^2+(a-b)^2}\right).
+\end{equation}
+This also holds for the sign rule forecasting $X_{\ell+m+1}$ from the same
+trajectory when $0\le m<\ell$. Indeed, the evaluation pair
+$(X_{m+1},X_{\ell+m+1})$ belongs to a residue class unused by $T_m$.
+At $m=\ell$ the next pair shares an observation with $T_m$ and the independence
+argument fails. Beyond two blocks the observed lag pairs themselves overlap.
+
+\textbf{Scope.} The minimax calculation concerns selection of one expert.
+Combining predictive distributions changes the action space. With several
+independent histories of length $\ell+m$ the same proof pools their independent
+lag pairs and replaces $m$ in \eqref{eq:lag-beta} by the total number of pairs.

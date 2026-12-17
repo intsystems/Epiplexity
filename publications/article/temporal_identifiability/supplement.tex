@@ -1,0 +1,37 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=23mm,vmargin=21mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor,titlesec}
+\usepackage[font=small,labelfont=bf,skip=5pt,hypcap=false]{caption}
+\definecolor{articleblue}{HTML}{233E59}
+\usepackage[colorlinks=true,allcolors=articleblue]{hyperref}
+\hypersetup{pdftitle={Temporal identifiability and prequential area},
+  pdfsubject={Supplement to Epiplexity and Transfer in Synthetic Time-Series Pretraining}}
+\titleformat{\section}{\Large\bfseries\color{articleblue}}{\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\newtheorem{lagtheorem}{Theorem}
+\renewcommand{\thelagtheorem}{S\arabic{lagtheorem}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\crps}{\operatorname{CRPS}}
+\begin{document}
+\begin{center}
+{\small\color{articleblue}Supplement to \emph{Epiplexity and Transfer in Synthetic Time-Series Pretraining}\par}
+\vspace{3pt}
+{\LARGE\bfseries Temporal identifiability and prequential area\par}
+\end{center}
+\input{theory}
+\clearpage
+\input{experiments}
+\clearpage
+\input{article_theorems}
+\end{document}
