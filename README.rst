@@ -26,14 +26,14 @@ for generating synthetic series, training probabilistic forecasters, and
 evaluating them on held-out data. We used it to train Moirai-Small models
 on data from eleven generators, test them on fresh simulations, and evaluate
 zero-shot transfer on 55 short-horizon GIFT-Eval tasks. In the fixed-budget
-comparisons, prequential coding estimates, requential coding estimates, and
-predictive V-information showed little agreement with the ordering of
-generators by forecast accuracy on real series.
+comparisons, prequential and requential estimates of epiplexity and predictive
+V-information showed little agreement with the ordering of generators by forecast
+accuracy on real series.
 
 Publications
 ============
 
-* **Read the current paper:** `Epiplexity and the Predictive Value of Synthetic Time Series <publications/cpal2027/main.pdf>`_
+* **Read the current paper:** `Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting? <publications/cpal2027/main.pdf>`_
   (CPAL 2027 manuscript). See its `build and analysis instructions <publications/cpal2027/README.md>`_.
 * **Use the library:** see the `episynth documentation <https://intsystems.github.io/Epiplexity/>`_
   and the `technical report with runnable examples <publications/technical_report/README.md>`_.

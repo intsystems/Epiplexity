@@ -1,0 +1,347 @@
+"""Build the main fixed-budget comparison from the frozen generator/seed pairs."""
+
+import argparse
+from dataclasses import dataclass
+from itertools import combinations
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.font_manager import FontProperties, fontManager
+from matplotlib.lines import Line2D
+from matplotlib.transforms import Bbox
+from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+import numpy as np
+import pandas as pd
+
+from paper_inputs import read as read_source
+
+PAPER = Path(__file__).resolve().parents[1]
+OUT = PAPER / "figures"
+SHORT, LONG = 1999872, 39999488
+KEYS = ["generator", "n_windows", "init_seed"]
+WAVE_REPEAT = ("waveform", LONG, 1)
+GENERATORS = {
+    "arima", "chaotic", "ets", "fbm", "garch", "kernelsynth",
+    "sde", "stepfunction", "timesynth", "tsi", "waveform",
+}
+STYLE = {
+    "prequential": {
+        "heading": "Prequential area",
+        "unit": "million nats; log scale",
+        "axis": [((7, 225), [10, 20, 50, 100, 200]),
+                 ((28, 3800), [30, 100, 300, 1000, 3000])],
+    },
+    "requential": {
+        "heading": "Requential KL",
+        "unit": "million bits",
+        "axis": [((8, 14.3), [8, 9, 10, 11, 12, 13, 14])],
+    },
+    "v-information": {
+        "heading": r"Predictive $\mathcal{V}$-information",
+        "unit": "bits per window",
+        "axis": [((52, 438), [100, 200, 300, 400])] * 2,
+    },
+}
+INK, MUTED, GRID = "#1e2b34", "#526676", "#dce5e9"
+BLUE, ORANGE, REF = "#17688a", "#a1482b", "#91a3ad"
+LEADER = "#8297a9"
+NAMES = {
+    "arima": "ARIMA", "chaotic": "Chaotic", "ets": "ETS", "fbm": "fBm",
+    "garch": "GARCH", "kernelsynth": "KernelSynth", "sde": "Switching OU",
+    "stepfunction": "StepFunction", "timesynth": "TimeSynth", "tsi": "TSI",
+    "waveform": "Waveform",
+}
+# Preferred label centers from the archived report figures, in axes coordinates.
+# The layout optimizer can move these when adapting to the CPAL panel height.
+PREFERRED = {
+    ("prequential", 0): {
+        "fbm": (.07, .14), "sde": (.10, .45), "timesynth": (.245, .54),
+        "garch": (.24, .15), "arima": (.41, .32), "ets": (.42, .045),
+        "stepfunction": (.79, .94), "tsi": (.58, .25), "kernelsynth": (.73, .04),
+        "waveform": (.77, .34), "chaotic": (.81, .63),
+    },
+    ("prequential", 1): {
+        "sde": (.075, .44), "fbm": (.12, .15), "garch": (.22, .50),
+        "timesynth": (.41, .56), "arima": (.48, .18), "ets": (.36, .05),
+        "stepfunction": (.55, .31), "tsi": (.68, .12), "kernelsynth": (.87, .135),
+        "waveform": (.72, .80), "chaotic": (.88, .56), "repeat": (.75, .46),
+    },
+    ("v-information", 0): {
+        "kernelsynth": (.51, .05), "ets": (.91, .09), "waveform": (.30, .15),
+        "sde": (.13, .22), "stepfunction": (.66, .93), "tsi": (.69, .17),
+        "arima": (.58, .43), "fbm": (.40, .33), "garch": (.76, .34),
+        "chaotic": (.83, .60), "timesynth": (.13, .44),
+    },
+    ("v-information", 1): {
+        "kernelsynth": (.47, .035), "ets": (.93, .07), "waveform": (.39, .79),
+        "sde": (.105, .46), "stepfunction": (.43, .15), "tsi": (.62, .13),
+        "arima": (.81, .43), "fbm": (.31, .30), "garch": (.67, .32),
+        "chaotic": (.87, .70), "timesynth": (.12, .18), "repeat": (.32, .47),
+    },
+}
+
+
+def read(name):
+    return read_source(name, float_precision="round_trip")
+
+
+def measurement_pairs():
+    raw = read("run_statistics").set_index(KEYS).sort_index()
+    primary = {(g, b, 0) for g in GENERATORS for b in (SHORT, LONG)}
+    assert raw.index.is_unique and set(raw.index) == primary | {WAVE_REPEAT}
+    assert raw["run"].is_unique
+    task = read("task_ratios")
+    assert set(task["run"]) == set(raw["run"])
+    assert len(task) == 23 * 55 and task["config"].nunique() == 55
+    assert not task.duplicated(["run", "config"]).any()
+    assert task.groupby("run")["config"].nunique().eq(55).all()
+    assert (task["crps_ratio"] > 0).all()
+    geomean = task.groupby("run")["crps_ratio"].apply(lambda ratios: np.exp(np.log(ratios).mean()))
+    np.testing.assert_allclose(raw["run"].map(geomean), raw["crps_geo"], rtol=3e-12, atol=1e-13)
+
+    def join(name, col, coverage, scale=1.0):
+        source = read(name).set_index(KEYS).sort_index()
+        assert source.index.is_unique and set(source.index) == coverage
+        matched = raw.loc[source.index]
+        assert source["run"].equals(matched["run"])
+        np.testing.assert_array_equal(source["series"], matched["series"])
+        np.testing.assert_allclose(source["crps_geo"], matched["crps_geo"], rtol=1e-14)
+        return matched[["crps_geo"]].assign(x=source[col] / scale).reset_index()
+
+    return {
+        "prequential": raw[["crps_geo"]].assign(x=raw["area_ema_mnats"]).reset_index(),
+        "requential": join(
+            "requential_vs_crps_2m", "estimated_kl_bits", {key for key in primary if key[1] == SHORT},
+            scale=1e6,
+        ),
+        "v-information": join(
+            "v_information_vs_crps", "v_information_bits_per_window", primary | {WAVE_REPEAT},
+        ),
+    }
+
+
+@dataclass(frozen=True)
+class LabelPosition:
+    center: tuple[float, float]
+    rect: tuple[float, float, float, float]
+    end: tuple[float, float]
+    loss: float
+
+
+def area_overlap(s, t):
+    return (max(0., min(s[2], t[2]) - max(s[0], t[0]))
+            * max(0., min(s[3], t[3]) - max(s[1], t[1])))
+
+
+def enters(a, b, rect):
+    """Whether the visible leader crosses another label's bounding box."""
+    aa, bb = 0., 1.
+    for k in (0, 1):
+        d = b[k] - a[k]
+        if abs(d) < 1e-12:
+            if not rect[k] < a[k] < rect[k+2]:
+                return False
+            continue
+        t0, t1 = sorted(((rect[k] - a[k])/d, (rect[k+2] - a[k])/d))
+        aa, bb = max(aa, t0), min(bb, t1)
+        if aa >= bb:
+            return False
+    return True
+
+
+def cross(a, b, c, d):
+    def orient(P,Q,R):
+        return (Q[0]-P[0])*(R[1]-P[1])-(Q[1]-P[1])*(R[0]-P[0])
+    return orient(a,b,c)*orient(a,b,d)<0 and orient(c,d,a)*orient(c,d,b)<0
+
+
+def plot_labels(fig, ax, method, column, values, font):
+    # Coordinates in points make the tested label/marker clearances independent of DPI.
+    zoom = fig.dpi / 72.0
+    pts = ax.transData.transform(values[["x", "crps_geo"]].to_numpy()) / zoom
+    bound = ax.get_window_extent().extents / zoom + np.array([2, 1.7, -2, -1.7])
+    names = [NAMES[row.generator] + (" (seed 1)" if row.init_seed else "")
+             for row in values.itertuples()]
+    assert len(names) == len(set(names)) == len(pts)
+    preferred = PREFERRED.get((method, column), {})
+    marks = [(x-3.0,y-2.8,x+3.0,y+2.8) for x,y in pts]
+    renderer = fig.canvas.get_renderer()
+    opts, fonts = [], []
+    for i, row in enumerate(values.itertuples()):
+        key = "repeat" if row.init_seed else row.generator
+        pref = ax.transAxes.transform(preferred[key])/zoom if key in preferred else None
+        fp = FontProperties(family=font, size=7.3)
+        fonts.append(fp)
+        tw, th, depth = renderer.get_text_width_height_descent(names[i], fp, ismath=False)
+        w, h = tw/zoom+3.1, (th+depth)/zoom+1.9
+        x,y = pts[i]
+        proposals = [] if pref is None else [pref]
+        for radius in (3.2, 6., 10., 15., 21., 29., 40., 55., 70.):
+            for angle in np.linspace(0, 2*np.pi, 18, endpoint=False):
+                dx,dy = np.cos(angle),np.sin(angle)
+                proposals.append((x+dx*(w/2+radius), y+dy*(h/2+radius)))
+        if method == "v-information" and column == 0 and key == "kernelsynth":
+            for dx in range(20, 89, 4):
+                for dy in (-2, -4, -6, -9, -13):
+                    proposals.append((x+dx,y+dy))
+        seen, candidates = set(), []
+        for cx,cy in proposals:
+            cx = float(np.clip(cx, bound[0]+w/2, bound[2]-w/2))
+            cy = float(np.clip(cy, bound[1]+h/2, bound[3]-h/2))
+            dedup = round(cx,1),round(cy,1)
+            if dedup in seen:
+                continue
+            seen.add(dedup)
+            rect = (cx-w/2, cy-h/2, cx+w/2, cy+h/2)
+            if any(area_overlap(rect, obstacle) > 0 for obstacle in marks):
+                continue
+            # KernelSynth in the 2M V-information panel has space just below
+            # and to the right; keep its leader clear of the crowded upper-left.
+            if method == "v-information" and column == 0 and key == "kernelsynth":
+                if cx < x + 16 or cy > y + 2:
+                    continue
+            end = float(np.clip(x,rect[0],rect[2])),float(np.clip(y,rect[1],rect[3]))
+            distance = np.hypot(x-end[0],y-end[1])
+            over_dot = sum(enters(pts[i],end,o) for j,o in enumerate(marks) if j != i)
+            preference = 0.0 if pref is None else .13*np.hypot(cx-pref[0],cy-pref[1])
+            candidates.append(LabelPosition((cx,cy),rect,end,distance+preference+11*over_dot))
+        assert len(candidates) >= 6, (method,column,names[i])
+        opts.append(sorted(candidates,key=lambda q:q.loss)[:65])
+
+    m = len(pts)
+    adjacency = np.linalg.norm(pts[:,None,:] - pts[None,:,:],axis=-1)
+    crowding = np.exp(-adjacency/13).sum(axis=1)
+    rng = np.random.default_rng(461208)
+
+    def paired(i,j,u,v):
+        # Avoid hiding the points and the labels; maintain short,
+        # uncrossed leaders whenever the spacing of the data permits.
+        wipe = area_overlap(u.rect,v.rect)
+        hits = enters(pts[i],u.end,v.rect)+enters(pts[j],v.end,u.rect)
+        crossed = cross(pts[i],u.end,pts[j],v.end)
+        return 1000*wipe + 75*hits + 22*crossed
+
+    best, best_score = None, np.inf
+    for rep in range(26):
+        order = np.argsort(-(crowding + (0 if rep==0 else rng.normal(0,.84,m))))
+        chosen, loss = {}, 0.0
+        for i in order:
+            def cost(q):
+                return q.loss + sum(paired(i,j,q,v) for j,v in chosen.items())
+            choice = min(opts[i],key=cost)
+            loss += cost(choice)
+            chosen[i] = choice
+        if loss < best_score:
+            best, best_score = chosen, loss
+    # Reciprocally refine positions, with every other name already visible.
+    for _ in range(2):
+        for i in range(m):
+            best[i]=min(opts[i],key=lambda q:q.loss+sum(
+                paired(i,j,q,v) for j,v in best.items() if i!=j))
+    overlap = [(names[i],names[j]) for i,j in combinations(range(m),2)
+               if area_overlap(best[i].rect,best[j].rect)>1e-9]
+    assert not overlap, (method,column,overlap)
+    for j,row in enumerate(values.itertuples()):
+        local = ax.transAxes.inverted().transform(np.asarray(best[j].center)*zoom)
+        color = ORANGE if row.init_seed else INK
+        ax.annotate(
+            names[j], (row.x,row.crps_geo), xytext=local, textcoords="axes fraction",
+            ha="center",va="center",fontproperties=fonts[j],color=color,zorder=6,
+            bbox=dict(boxstyle="square,pad=.055",facecolor="white",edgecolor="none"),
+            arrowprops=dict(arrowstyle="-",color=(ORANGE if row.init_seed else LEADER),
+                            lw=.62,shrinkA=1.1,shrinkB=2.8),
+        )
+    print(method, "2M" if column==0 else "40M", len(names), "direct labels, no label overlap")
+
+
+def plot_row(fig, rid, method, measures, font):
+    y = (.690, .403, .116)[rid]
+    h = .217
+    style = STYLE[method]
+    letter = "abc"[rid]
+    fig.text(.103, y+h+.026, letter, fontsize=10.1, weight="bold", va="center")
+    title = f"{style['heading']}  ({style['unit']})"
+    fig.text(.127, y+h+.026, title, fontsize=9.1, weight="bold", va="center")
+    for cid, budget in enumerate((SHORT, LONG)):
+        if cid and method == "requential":
+            continue
+        x0 = (.103, .562)[cid]
+        ax = fig.add_axes([x0, y, .412, h])
+        f = measures[measures["n_windows"].eq(budget)]
+        main = f[f["init_seed"].eq(0)]
+        assert len(main) == 11 and np.isfinite(f["x"]).all()
+        limits, ticks = style["axis"][cid]
+        if method == "prequential":
+            ax.set_xscale("log")
+        # All five panels display the same CRPS scale, not pooled ranks.
+        ax.set(xlim=limits, ylim=(.54, 1.70), yticks=[.6, .8, 1.0, 1.2, 1.4, 1.6])
+        ax.xaxis.set_major_locator(FixedLocator(ticks))
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.1f}"))
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["left", "bottom"]].set(color=MUTED, linewidth=.60)
+        ax.tick_params(axis="both", color=MUTED, labelcolor=MUTED, labelsize=7.5,
+                       width=.55, length=2.5, pad=2.7)
+        if cid:
+            ax.set_yticklabels([])
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color=GRID, lw=.54)
+        ax.axhline(1, color=REF, lw=.85, ls=(0, (4, 2.8)), zorder=1)
+        ax.scatter(main["x"], main["crps_geo"], s=26, color=BLUE,
+                   edgecolor="white", linewidth=.45, zorder=4)
+        secondary = f[~f["init_seed"].eq(0)]
+        if len(secondary):
+            pair = f[f["generator"].eq("waveform")].sort_values("init_seed")
+            assert budget == LONG and len(secondary) == 1 and pair["init_seed"].tolist() == [0, 1]
+            ax.plot(pair["x"], pair["crps_geo"], lw=1.05, color=ORANGE,
+                    ls=(0, (2.5, 2.1)), zorder=3)
+            ax.scatter(secondary["x"], secondary["crps_geo"], s=31, marker="D", color="white",
+                       edgecolor=ORANGE, linewidth=1.15, zorder=5)
+        plot_labels(fig, ax, method, cid, f, font)
+
+def draw(preview=None):
+    font = "Lato" if any(f.name == "Lato" for f in fontManager.ttflist) else "DejaVu Sans"
+    plt.rcParams.update({
+        "font.family": font, "font.size": 8.5, "text.color": INK, "axes.labelcolor": INK,
+        "axes.unicode_minus": True, "pdf.fonttype": 42, "svg.fonttype": "none",
+    })
+    fig = plt.figure(figsize=(6.13, 5.00), layout=None)
+    fig.text(.309, .972, "2M windows", ha="center", va="center", fontsize=10.1, weight="bold")
+    fig.text(.768, .972, "40M windows", ha="center", va="center", fontsize=10.1, weight="bold")
+    fig.text(.024, .50, "Relative CRPS (lower is better)", ha="center", va="center",
+             fontsize=9.1, rotation="vertical")
+    measured = measurement_pairs()
+    assert {k: len(v) for k, v in measured.items()} == {
+        "prequential": 23, "requential": 11, "v-information": 23,
+    }
+    for rid, (method, f) in enumerate(measured.items()):
+        plot_row(fig, rid, method, f, font)
+    fig.text(.573, .579, "Requential KL not measured at 40M", ha="left", va="center",
+             color=MUTED, fontsize=8.2)
+    handles = [
+        Line2D([], [], marker="o", mfc=BLUE, mec="white", ms=6, lw=0, label="Initialization seed 0"),
+        Line2D([], [], marker="D", mfc="white", mec=ORANGE, ms=4.8, color=ORANGE,
+               lw=1, ls=(0, (2.5, 2.1)), label="Waveform seed 1 (paired)"),
+        Line2D([], [], color=REF, lw=.85, ls=(0, (4, 2.8)), label="Seasonal naïve"),
+    ]
+    fig.legend(handles=handles, frameon=False, loc="lower left", bbox_to_anchor=(.568, .405),
+               fontsize=8.1, labelspacing=.55, handletextpad=.53, borderpad=.06, handlelength=1.6)
+    crop = Bbox.from_extents(0, .28, 6.13, 5.00)
+    fig.savefig(OUT / "downstream-scores.pdf", bbox_inches=crop, metadata={
+        "Title": "Synthetic pretraining scores and zero-shot forecasting at fixed budgets",
+        "Author": "", "CreationDate": None, "ModDate": None,
+    })
+    if preview is not None:
+        fig.savefig(preview, dpi=220, bbox_inches=crop, facecolor="white")
+    plt.close(fig)
+    print("Verified fixed-budget points: prequential 23, requential 11, predictive V-information 23.")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--preview", type=Path, help="also save the figure as a PNG")
+    draw(p.parse_args().preview)

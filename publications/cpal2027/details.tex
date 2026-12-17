@@ -1,8 +1,28 @@
-\section{Growth of the area with a finite conditional law}\label{app:rolling}
+\section{Coding estimates and counterexamples}\label{app:rolling}
 
-Theorem~\ref{thm:growth} assumes a rate of convergence of the learner and a separate bound on the optimal description length. We show that both assumptions hold for frequency estimation in a growing window of recent observations.
+\subsection{Prequential area and the final predictor}\label{app:estimator-details}
 
-Consider independent training windows \((C_i,Y_i)\). The history takes one of \(r\) values with probabilities \(\pi_c>0\). The future has \(b\ge2\) possible values with positive dyadic probabilities \(p_{cy}=P(Y=y\mid C=c)\). A finite table describes these conditional probabilities. Assume that \(T_N\) allows a fixed program to use this table to compute the product mass for \(N\) windows and to perform the sampling operations required by the code. Since the conditional law is exact, the argument after Theorem~\ref{thm:growth} gives \(S_{T_N}=O(1)\).
+Prequential coding scores each window before using it for learning \citep{dawid1984,blier2018}. Let \(q_n\) be the fitted predictor after \(n\) windows from the training distribution \(P\), and let \(q_f\) be the reported predictor after all \(N\) windows, possibly with averaged weights. For any distribution \(D\), \(R_D(q)=\E_D[-\log q(Y\mid C)]\) is the expected log loss of a fixed predictor on a fresh window from \(D\). The prequential estimate subtracts \(N\) times the final expected loss on \(P\) from the running prediction losses \citep{finzi2026}:
+\begin{equation}
+ L_{\mathrm{preq}}(N)=\sum_{n=0}^{N-1}-\log q_n(Y_{n+1}\mid C_{n+1})-N R_P(q_f),
+ \label{eq:area}
+\end{equation}
+We estimate \(R_P(q_f)\) on held-out data. For continuous observations we use log densities; their differences are invariant to a common invertible change of units.
+
+Average over the training run to obtain \(L(n)=\E[R_P(q_n)]\), the expected fresh-window loss after \(n\) windows, and \(L_f(N)=\E[R_P(q_f)]\), the corresponding loss of the reported final predictor. For independent windows, conditioning on the preceding windows and summing by parts gives
+\begin{equation}
+ \E L_{\mathrm{preq}}(N)=\sum_{j=1}^N j\{L(j-1)-L(j)\}+N\{L(N)-L_f(N)\}.
+ \label{eq:timing}
+\end{equation}
+The estimate gives greater weight to later loss reductions. Its last term accounts for reporting a predictor different from the final iterate, for instance by averaging weights. The conditional KL and its Monte Carlo estimate appear in Appendix~\ref{app:req-calculation}.
+
+\subsection{Prequential growth under a power-law learning curve}\label{app:proof-growth}
+
+To prove Theorem~\ref{thm:growth}, subtract \(NL(N)\) from \(\sum_{n=0}^{N-1}L(n)\). The constant terms cancel. The power-law terms contribute \(a\alpha N^{1-\alpha}/(1-\alpha)+O(1)\) since \(\sum_{n=1}^{N-1}n^{-\alpha}=N^{1-\alpha}/(1-\alpha)+O(1)\) \citep{finzi2026}. Beyond a fixed index the remainder is bounded by \(\epsilon n^{-\alpha}\) for each \(\epsilon>0\). Its sum and its final value times \(N\) are therefore \(o(N^{1-\alpha})\). Restoring the endpoint correction and subtracting \(S_{T_N}=O(1)\) gives \eqref{eq:growth}.
+
+\subsection{Rolling-window estimates for a finite conditional law}\label{app:rolling-example}
+
+Draw independent training windows \((C_i,Y_i)\) from \(P\). The history takes one of \(r\) values with probabilities \(\pi_c>0\). The future has \(b\ge2\) possible values with positive dyadic probabilities \(p_{cy}=P(Y=y\mid C=c)\). A finite table describes these conditional probabilities. Assume that \(T_N\) allows a fixed program to use this table to compute the product mass for \(N\) windows and to perform the sampling operations required by the code. The exact law attains the conditional entropy lower bound on data cost. A longer program cannot lower that entropy, so the optimal code uses a description no longer than this fixed program and \(S_{T_N}=O(1)\).
 
 At step \(n\), estimate the conditional probabilities using the most recent \(k=\lfloor n^\alpha\rfloor\) windows, with \(0<\alpha<1\). Let \(M_c\) count occurrences of history \(c\) in these windows and \(B_{cy}\) count occurrences of the pair \((c,y)\). Use the same rule for prediction and final evaluation,
 \[
@@ -13,7 +33,7 @@ At step \(n\), estimate the conditional probabilities using the most recent \(k=
 With these forecasts the risk and area satisfy
 \begin{align}
  L(n)-H_P(Y\mid C)&=\frac{r(b-1)}{2}n^{-\alpha}+o(n^{-\alpha}),\\
- \E A_N-S_{T_N}&=\frac{\alpha r(b-1)}{2(1-\alpha)}N^{1-\alpha}
+ \E L_{\mathrm{preq}}(N)-S_{T_N}&=\frac{\alpha r(b-1)}{2(1-\alpha)}N^{1-\alpha}
        +o(N^{1-\alpha}).
 \end{align}
 \end{proposition}
@@ -36,32 +56,73 @@ The complementary event has probability \(O(m^{-2})\) by the fourth moment bound
 Finally \(M_c\) is binomial with parameters \(k,\pi_c\). The event \(M_c<k\pi_c/2\) has probability \(O(k^{-2})\) by the same fourth moment argument. Above this cutoff, replacing \(1/M_c\) by \(1/(k\pi_c)\) incurs expected absolute error \(O(k^{-3/2})\), since \(\E|M_c-k\pi_c|=O(\sqrt{k})\). Weighting by \(\pi_c\) and summing proves the first assertion. The second follows from Theorem~\ref{thm:growth} with \(L_f(N)=L(N)\).
 \end{proof}
 
-All of these learners predict the same observations. Varying the rate at which they enlarge their estimation window gives every area growth exponent strictly between zero and one with the same bounded program length.
+Varying \(\alpha\) gives every area growth exponent in \((0,1)\) for the same fixed conditional law.
 
-\clearpage
-\section{Coding and distributional forecasts}\label{app:coding}
+\paragraph{Prequential growth when updates become sparse.}
+Draw independent one-step windows from a stationary binary Markov chain with uniform \(C\) and \(\Pr(Y=C\mid C)=p=3/4\). A fixed program evaluates and samples the conditional law, so the optimal program length stays bounded in a budget admitting those operations. Score every transition but retain only the transitions at indices \(1,4,9,\ldots\) to estimate \(p\). After \(n\) windows there are \(k=\lfloor\sqrt n\rfloor\) retained transitions, with \(B_k\sim\mathrm{Bin}(k,p)\) matches. For the estimate \(\widehat p=(B_k+1)/(k+2)\), the excess log loss is
+\[
+ \E\,\KL\bigl(\mathrm{Bern}(p)\Vert\mathrm{Bern}(\widehat p)\bigr)
+ =\frac{1}{2k}+O(k^{-2})=\frac{1}{2\sqrt n}+O(n^{-1}).
+\]
+Indeed the divergence at \(p\) starts with \((\widehat p-p)^2/[2p(1-p)]\); the centered third and fourth moments are \(O(k^{-2})\), and the probability outside a fixed neighborhood of \(p\) is exponentially small with loss at most \(\log(k+2)\). Summing the excess risks and subtracting \(N\) times the final excess gives \(\E L_{\mathrm{preq}}(N)=\tfrac12\sqrt N+O(\log N)\). The law and the oracle code are unchanged by the choice to update more slowly.
 
-\subsection{Requential coding with a fixed teacher}
+\subsection{A binary counterexample for both coding estimates}\label{app:proof-joint-divergence}
 
-In requential coding \citep{qiu2026}, a teacher and a student predict distributions given the same history. The information needed to communicate a teacher draw depends on the discrepancy between the two distributions. We first calculate this discrepancy for the optimal forecasts in Section~\ref{sec:value}.
+The data law in Proposition~\ref{prop:joint-divergence} always outputs one, so its Shannon entropy is zero. With \(N\) known, a program of fixed length emits \(N\) ones and assigns probability one to that string. This gives zero data codelength. For any runtime budget admitting that program, nonnegative data codelength bounds \(S_{T_N}\) by the program's length. Fixed-length programs for simple patterns also appear in \citet[Section~3]{finzi2026}. First consider the simpler choice \(p_r(0)=1/(r+2)\) to illustrate the effect and give a logarithmic example. Training on ones gives \(p_t\) after \(t\) steps. Since \(p_t(1)=(t+1)/(t+2)\), the prequential loss telescopes:
+\[
+ L_{\mathrm{preq}}(N)=\log(N+1)-N\log\frac{N+2}{N+1}=\log N-1+o(1).
+\]
 
-Let \(J=J_P(N)\) and use \(q_J\) as a fixed teacher. A student faces the same distribution of histories, with futures drawn from \(q_J\). It selects a subset by minimizing the population objective \eqref{eq:mdl} for this new law. The saving from including a function in \(J\) remains \(a_j^P\). Including a function outside \(J\) increases the student's risk by \(a_j^P\) and incurs a positive cost. Thus at each \(0\le n\le N\) the student chooses \(J_n=J_P(n)\subseteq J\), exactly as under the original training law. The Gaussian divergence formula and orthogonality yield
+For the requential procedure, use the order of operations in \citet[Algorithm 1]{qiu2026} with no weight averaging. Before coded draw \(t\), let \(R_t\) be the student's count of consecutive ones, which is at most \(t\). The teacher starts that step with count \(t\). If a reset is scheduled, it copies \(R_t\) and trains on ones until the reset's reference log loss is recovered. The loss \(-\log p_r(1)\) decreases strictly in \(r\), so recovery stops exactly at \(t\). After drawing from the recovered teacher and updating the student, the teacher observes one more draw from the binary distribution (always a one) and increments to \(t+1\). This proves by induction that every coded draw comes from \(p_t\). Write \(M\) for the number of coded synthetic draws, one per student update. Observations used for recovery do not enter this count or incur a KL charge. Geometric scheduling adds at most \(\sum_{0\le t<M:\,\text{reset at }t}t=O(M)\) observations from the binary distribution beyond those used in the \(M\) ordinary teacher updates.
+
+The student receives a zero with probability \(1/(t+2)\) at step \(t\), resetting its count to zero. A one increases its count by one. Thus \(R_t\) is uniform on \(\{0,\ldots,t\}\) by induction. Put \(m=t+2\). Averaging the two Bernoulli log-probability terms gives
+\[
+ \E\,\KL(p_t\Vert p_{R_t})
+  =\frac{m-1}{m}\log(1-1/m)+\frac{\log(m!)}{m(m-1)}
+  =\frac{\log m-2}{m}+O\!\left(\frac{\log m}{m^2}\right),
+\]
+where the last step uses Stirling's formula. Summing over the coded steps gives
+\(\E K_{\mathrm{req}}(M)=\tfrac12(\log M)^2-2\log M+O(1)\).
+This divergence concerns a prescribed training rule. The empirical procedure in \citet[Sections~4.1--4.2]{finzi2026} minimizes an estimated two-part cost across model sizes, training durations and hyperparameters within the runtime budget.
+
+\paragraph{Polynomial growth with dyadic probabilities.}
+Fix an integer \(k\ge2\), set \(B=2^k\) and \(\beta=1/k\), and replace the zero probability by
+\[
+ u_r=2^{-j-1}\left(1-\frac{r+1-B^j}{2B^{j+1}}\right),
+ \qquad B^j\le r+1<B^{j+1}.
+\]
+These probabilities are dyadic and strictly decrease both within each block and across its end, with \(u_r\asymp(r+1)^{-\beta}\). This contains the probabilities in Proposition~\ref{prop:joint-divergence} when \(k=2\). The teacher still resumes each coded step \(t\) with count \(t\) after any validation-loss recovery. For \(h=\lfloor t^\beta\rfloor\), the chance of at least one zero among the last \(h\) draws is at least \(1-\exp(-h u_t)\), bounded away from zero. Then \(R_t<h\) and \(u_{R_t}\gtrsim t^{-\beta^2}\), whereas \(u_t\lesssim t^{-\beta}\). The Bernoulli KL is at least \((\sqrt{u_{R_t}}-\sqrt{u_t})^2\), giving an expected cost \(\Omega(t^{-\beta^2})\). For \(r\le h\), \(\Pr(R_t=r)\le u_{t-r-1}=O(t^{-\beta})\). For \(r>h\), \(u_r=O(t^{-\beta^2})\). Thus \(\E u_{R_t}=O(t^{-\beta}\sum_{r\le h}(r+1)^{-\beta}+t^{-\beta^2})=O(t^{-\beta^2})\). The KL zero term is nonpositive and the one term is at most \(-\log(1-u_{R_t})\le2u_{R_t}\). Summing gives \(\E K_{\mathrm{req}}(M)=\Theta(M^{1-\beta^2})\).
+
+The log loss on a one, \(\ell_t=-\log(1-u_t)\), is of order \((t+1)^{-\beta}\). For \(L_{\mathrm{preq}}(N)=\sum_{t<N}(\ell_t-\ell_N)\), summing the losses gives the upper bound. Over the first \(\lfloor\varepsilon N\rfloor\) steps for sufficiently small fixed \(\varepsilon>0\), each difference is at least a positive constant times \(N^{-\beta}\), giving \(L_{\mathrm{preq}}(N)=\Theta(N^{1-\beta})\). The data law and its description are unchanged.
+
+\paragraph{Adding predictive information without changing coding estimates.}
+In the constant-future example, predictive \(\mathcal V\)-information is zero if the predictor family includes the optimal predictor that always outputs one. Now take independent fair history bits \(C\) and set \(Y=C\). Given \(C\), replacing \(Y\) by the match indicator \(\mathbf{1}\{Y=C\}\) is a bijection on the two outcomes. Use the same forecasts and count consecutive matches between the future \(Y\) and the history bit \(C\): a match adds one and a mismatch resets the count to zero. Under this data law every match indicator equals one, and the relabeling preserves each log loss and each teacher--student KL, so the two coding estimates are unchanged. Copying the histories gives zero conditional data codelength with a fixed-length program, so conditional epiplexity remains \(O(1)\). If the family includes the true conditional and marginal laws, the best expected log loss is zero with history and \(\log 2\) without it. The predictive \(\mathcal V\)-information is therefore \(\log 2\) nats.
+
+An AI assistant helped develop and check this example.
+
+\section{Description length and forecast gains in the additive model}\label{app:coding}
+
+\subsection{Requential KL with a fixed or changing teacher}\label{app:req-calculation}
+
+We first compute the KL term in requential coding \citep{qiu2026} along the population-optimal path from Section~\ref{sec:value}, then define its Monte Carlo estimate for the experiment. As in that section, \(P\) is the training law, \(Q\) is the evaluation law, and \(q_J\) uses the additive terms \(f_j(C)\) for \(j\in J\).
+
+Let \(J=J_P(N)\) and use \(q_J\) as a fixed teacher. A student faces the same distribution of histories, with futures drawn from \(q_J\). It selects a subset by minimizing the population objective \eqref{eq:mdl} for this new law. Including a term \(f_j(C)\) with \(j\in J\) still saves \(a_j^P\) in expected log loss. Adding a term with \(j\notin J\) instead raises the student's expected log loss by \(a_j^P\) and incurs a description cost. Thus at each \(0\le n\le N\) the student chooses \(J_n=J_P(n)\subseteq J\), exactly as under the original training law. The Gaussian divergence formula and orthogonality yield
 \begin{equation}
  \E_{C\sim P}\KL\big(q_J(\cdot\mid C)\Vert q_{J_n}(\cdot\mid C)\big)
- =\sum_{j\in J\setminus J_n}a_j^P=L(n)-L(N).
+ =\sum_{j\in J\setminus J_n}a_j^P=L_\star(n)-L_\star(N).
 \end{equation}
-Summing over \(0\le n<N\) gives \(\E A_N\) for the original optimal path. Specifically, each included function contributes \(a_j^P(\lfloor s_j/a_j^P\rfloor+1)\), which lies between \(s_j\) and \(s_j+a_j^P\). In Theorem~\ref{thm:range} all of these expected divergences are therefore preserved by the same permutations of the training savings.
+Summing over \(0\le n<N\) gives \(\E L_{\mathrm{preq}}(N)\) for the original optimal path. Specifically, each included function contributes \(a_j^P(\lfloor s_j/a_j^P\rfloor+1)\), which lies between \(s_j\) and \(s_j+a_j^P\). In Theorem~\ref{thm:range} all of these expected divergences are therefore preserved by the same permutations of the training savings.
 
-For the empirical calculation write \(Q_i,P_i\) for the teacher and student predictions immediately before the student update on window \(i\). We estimate the cumulative KL term by
+In the experiment, let \(q_i^{\mathrm{T}}\) and \(q_i^{\mathrm{S}}\) be the teacher and student densities for the shared history \(C_i\) before the student trains on window \(i\). We draw \(\widetilde Y_i\sim q_i^{\mathrm{T}}\) and compute
 \[
- \widehat K=\sum_{i=1}^{M}\log\frac{Q_i(\widetilde Y_i)}{P_i(\widetilde Y_i)},
- \qquad \widetilde Y_i\sim Q_i.
+ K_{\mathrm{req}}(M)=\sum_{i=1}^{M}\KL(q_i^{\mathrm{T}}\Vert q_i^{\mathrm{S}}),\qquad
+ \widehat K_{\mathrm{req}}(M)=\sum_{i=1}^{M}\log\frac{q_i^{\mathrm{T}}(\widetilde Y_i)}{q_i^{\mathrm{S}}(\widetilde Y_i)}.
 \]
-Each term has conditional expectation \(\KL(Q_i\Vert P_i)\) given the predictors and history. The student learns from these draws. The teacher also changes during the experiment, so the fixed teacher identity need not hold.
+Given the predictors and \(C_i\), each log ratio has expectation \(\KL(q_i^{\mathrm{T}}\Vert q_i^{\mathrm{S}})\). The sum estimates the KL term without message overhead. The student learns from the sampled futures, while the teacher also updates during training. The identity for a fixed teacher need not hold in this experiment.
 
-\subsection{Transfer under the continuous ranked probability score}\label{app:crps}
+\subsection{Forecast gains measured by CRPS}\label{app:crps}
 
-Assume in addition that the functions in \eqref{eq:model} are jointly Gaussian under \(Q\). Set \(V_J=\sum_{j\notin J}\E_Q f_j^2\). For two independent forecast draws \(W,W'\) conditional on the history, also independent of \(Y\) given the history, the CRPS identity of \citet{gneiting2007} gives
+Suppose the additive terms \(f_j(C)\) in \eqref{eq:model} are jointly Gaussian under \(Q\). Let \(V_J=\sum_{j\notin J}\E_Q[f_j(C)^2]\) be the variance from omitted terms. For two independent forecast draws \(W,W'\) conditional on the history, also independent of \(Y\) given the history, the CRPS identity of \citet{gneiting2007} gives
 \[
  R_{\rm CRPS}(q_J)=\E|W-Y|-\tfrac12\E|W-W'|
  =\sqrt{2/\pi}\sqrt{2\sigma^2+V_J}-\sigma/\sqrt{\pi}.
@@ -72,12 +133,37 @@ Indeed the two differences are centered Gaussian with variances \(2\sigma^2+V_J\
  \le \frac{2\sigma\delta}{\sqrt{\pi}}c(K\setminus J).
 \]
 This statement uses \(\delta\) in units of log loss saved per nat of description.
-\clearpage
-\section{Overlapping windows in a stationary series}\label{app:series}
+\subsection{Recovering description cost from the population loss curve}\label{app:proof-area}
 
-\subsection{Equality of the prequential losses}
+For Proposition~\ref{prop:area}, the minimum in \eqref{eq:mdl} is continuous and piecewise linear with derivative \(L_\star(t)\) between changes of slope. Integrating gives \eqref{eq:cost}. Concavity makes \(L_\star(t)\) nonincreasing. The expected prequential area is the left Riemann sum of \(L_\star(t)-L_\star(N)\); it exceeds the corresponding right sum by \(L_\star(0)-L_\star(N)\). For \eqref{eq:bracket}, the integral in \eqref{eq:cost} lies between zero and \((n-m)\{L_\star(m)-L_\star(n)\}\).
 
-We now allow the conditional law to change and use all overlapping pairs of observations from a single stationary trajectory. Two different optimal forecasts can give rise to identical learning curves.
+\subsection{Forecast savings in the additive model}\label{app:proof-savings}
+
+Under either law \(D\in\{P,Q\}\), the forecast \(q_J\) has mean squared error \(\sigma^2+\sum_{j\notin J}\E_D[f_j(C)^2]\). The omitted terms are orthogonal under \(D\), and the noise is independent. In the expected log loss, this error is divided by \(2\sigma^2\), with a constant shared by all subsets. Subtracting the log loss of \(q_J\) from that of \(q_\varnothing\) gives \eqref{eq:savings}. A common overhead makes the finitely many subset code lengths compatible with Kraft's inequality.
+
+Hold the evaluation distribution of histories fixed. If \(Y\) given \(C\) follows \(q\) at evaluation, the gain in \eqref{eq:utility} is \(\E_C\KL(q\Vert b)\); if it follows \(b\), the gain is \(-\E_C\KL(b\Vert q)\). Neither choice changes the training law or its epiplexity.
+
+\subsection{Extreme forecast gains compatible with the same loss curve}\label{app:proof-range}
+
+In Theorem~\ref{thm:range}, the gain under \(Q\) sums the \(k\) savings in \eqref{eq:two}. A permutation of the training savings permutes the inclusion times but preserves the number of included terms and the risk
+\[
+ L_\star(t)=\tfrac12\log(2\pi e\sigma^2)+\sum_{j:t a_j^P\le s}a_j^P.
+\]
+Assign the \(k\) inclusion times in the interval to the functions with the largest or smallest savings under \(Q\), respectively.
+
+\subsection{Optimal term selection and the cost of a ranking mismatch}\label{app:proof-transfer}
+
+To prove Theorem~\ref{thm:transfer}, for nonempty proper \(J\) set \(h=\min_{i\in J}r_i^Q\) and \(u=\max_{j\notin J}r_j^Q\). The gain under \(Q\) from replacing terms is at most
+\[
+ u\,c(K\setminus J)-h\,c(J\setminus K)\le(u-h)c(K\setminus J),
+\]
+since \(c(K)\le c(J)\) and \(h\ge0\). A common ordering gives \(u\le h\). Under the deviation bound, \eqref{eq:threshold} gives \(u\le1/n+\delta\) and \(h\ge1/n-\delta\). If \(J=\varnothing\), the cost bound forces \(K=\varnothing\). If \(J\) is full, its risk is minimal because all savings under \(Q\) are nonnegative.
+
+For sharpness take unit costs, \(\lambda=1/n>\delta>0\), \(r^P=(\lambda+\epsilon,\lambda)\) and \(r^Q=(\lambda+\epsilon-\delta,\lambda+\delta)\) for \(0<\epsilon<2\delta\). The selected subset contains only the first function. Replacing it by the second saves \(2\delta-\epsilon\), approaching \(2\delta\) as \(\epsilon\downarrow0\).
+
+\section{Gaussian autoregressions with opposite lag dependence}\label{app:series}
+
+\subsection{Why the coding estimates and predictive information agree}\label{app:proof-sign-symmetry}
 
 Fix a lag $\ell$, a magnitude $0<a<1$, and $s\in\{-1,+1\}$. Start with $\ell$ independent standard normal values, independent of all later innovations. Generate
 \begin{equation}
@@ -100,10 +186,11 @@ For such a learner with finite risks and endpoint $q_{D_N}$, the two stationary 
 \begin{proof}
 At update $i$, taking $e=d_i$ gives identical log losses. For a fresh pair the map $(x,y)\mapsto(x,-y)$ exchanges the laws. Taking $e=1$ therefore gives equal final risks and equal areas at every training length. \end{proof}
 
-If both teacher and student satisfy the same condition, their conditional divergences agree on correspondingly transformed inputs by the change of variable $y\mapsto -e y$. With paired draws and matching updates, this equality persists at each step.
+If both teacher and student satisfy the same condition, their conditional divergences agree on correspondingly transformed inputs by the change of variable \(y\mapsto -e y\). With paired draws and matching updates, this equality persists at each step. For predictive \(\mathcal V\)-information, assume that the family contains \(\N(0,1)\) as a constant density and contains the true conditional densities \(\N(sax,1-a^2)\). The optimal forecasts without and with the history are then the true Gaussian marginal and conditional distributions, respectively. The expected log-loss reduction from observing \(x\) is \(-\tfrac12\log(1-a^2)\) nats under either autoregression.
 
-\subsection{Inference from a finite history}
+\subsection{Selecting a lag coefficient from finitely many observations}\label{app:proof-sign-penalty}
 
+The first \(\ell\) observations are independent standard normals under either sign. A longer history contains sign-dependent pairs separated by \(\ell\) steps.
 The lag and magnitude are known. Choosing the incorrect conditional mean shifts it by $2saX_t$. On a fresh pair the expected log loss increases by
 \begin{equation}
  \frac{\E[(2saX_t)^2]}{2\sigma^2}=\frac{2a^2}{1-a^2}.
@@ -122,8 +209,7 @@ Its probability of error is $p_m=I_{(1-a)/2}(m/2,m/2)$, where $I_z$ is the regul
 With no completed pair, a fair random choice gives $p_0=1/2$.
 \end{proposition}
 
-\clearpage
-\subsection{Proof of Proposition~\ref{prop:history}}
+\subsection{Minimax forecast risk on a fresh lagged pair}\label{app:proof-sign-risk}
 
 Write $(U_i,V_i)=(X_i,X_{i+\ell})$. When $m\le\ell$ the completed pairs belong to distinct independent chains. The first $\ell$ observations have a common law for both signs. The log likelihood ratio of the history in favor of a positive sign is
 \[
@@ -143,23 +229,43 @@ Let $(U,V)$ be an independent evaluation pair. For a forecast with distribution 
 \[
  \CRPS(F,v)=\E|W-v|-\tfrac12\E|W-W'|.
 \]
-For a chosen sign $j$ and true sign $s$, draw $W,W'$ conditionally independently of $V$ given $U$, with law $\N(jaU,\sigma^2)$. Marginally $W-V$ and $W-W'$ are centered Gaussian with variances $2\sigma^2+(j-s)^2a^2$ and $2\sigma^2$. A centered Gaussian with standard deviation $v$ has mean absolute value $v\sqrt{2/\pi}$. Subtracting the risk for $j=s$ yields the factor multiplying $p_m$ in \eqref{eq:crps}. Under either scoring rule the cost of a sign error is the same for both signs. Independence of the evaluation pair therefore carries the minimax conclusion over to both risks.
+For a chosen sign $j$ and true sign $s$, draw $W,W'$ conditionally independently of $V$ given $U$, with law $\N(jaU,\sigma^2)$. Marginally $W-V$ and $W-W'$ are centered Gaussian with variances $2\sigma^2+(j-s)^2a^2$ and $2\sigma^2$. A centered Gaussian with standard deviation $v$ has mean absolute value $v\sqrt{2/\pi}$. Subtracting the risk for $j=s$ yields the factor multiplying $p_m$ in \eqref{eq:crps}. Under either scoring rule the cost of a sign error is the same for both signs. Independence of the evaluation pair therefore carries the minimax conclusion over to both scores among rules that select one of the two sign forecasts.
 
-\subsection{Prediction of the next observation}
+\subsection{Minimax risk for the next observation in the same series}
 
-For a history of length $\ell+m$ the next forecast uses $u=X_{m+1}$. If $m<\ell$, this input belongs to a chain unused by $T_m$. At longer histories an input near zero can make the sign both harder to infer and less important for prediction. The joint calculation below covers arbitrary $m\ge 0$.
+For a history of length $\ell+m$ the next forecast uses $u=X_{m+1}$. If $m<\ell$, this input belongs to a chain unused by $T_m$. For $m\ge\ell$, the forecast input and the statistic $T_m$ can depend on observations from the same chain. The excess risk must account for that dependence.
 
-The conditional penalty for using the opposite sign is $d(u)=2a^2u^2/\sigma^2$ for log loss. For CRPS it is $d(u)=\E[|Z+2au|-|Z|]$ with $Z\sim\N(0,2\sigma^2)$. Both are even and nonnegative. The likelihood ratio above continues to hold by conditional factorization along each chain. Under equal priors, the posterior mode minimizes the conditional risk and its conditional probability of error is $(1+\exp(2a|T_m|/\sigma^2))^{-1}$. Reflection preserves the penalty and exchanges the two risks. The minimax increase in expected score over knowing the sign is therefore
+The conditional penalty for using the opposite sign is $d(u)=2a^2u^2/\sigma^2$ for log loss. For CRPS it is $d(u)=\E[|Z+2au|-|Z|]$ with $Z\sim\N(0,2\sigma^2)$. Both are even and nonnegative. The likelihood ratio above continues to hold by conditional factorization along each chain. Under equal priors, the posterior mode minimizes conditional risk when choosing one of the two sign forecasts. Its conditional probability of selecting the wrong sign is $(1+\exp(2a|T_m|/\sigma^2))^{-1}$. Reflection preserves the penalty and exchanges the two risks. The minimax excess expected score over knowing the sign, among rules that select one of the two sign forecasts, is therefore
 \[
  \E_{+}\left[\frac{d(X_{m+1})}{1+\exp(2a|T_m|/\sigma^2)}\right].
 \]
-Here the expectation is under the positive sign. For $m<\ell$ independence recovers the expression for a fresh pair. For $m\ge\ell$ the expectation accounts for the dependence.
+Here the expectation is under the positive sign. For $m<\ell$ independence recovers the expression for a fresh pair. For $m\ge\ell$ the expectation accounts for the dependence. This minimax claim does not range over mixtures or other predictive distributions.
 
-\clearpage
+\subsection{Simulation checks for the two autoregressions}
+
+For online ridge through the origin with penalty \(5\), we checked paired paths at five \((\ell,a)\) settings, with 16 independently simulated path pairs per setting and 131,072 prefixes per path. Every pre-update loss and area agreed within each coupled pair in double precision, both against the population endpoint and a coupled held-out endpoint. As a control, centering the same ridge penalties at \(+0.5\) breaks the sign symmetry; the population-reference areas differ on all 80 pairs.
+
+Table~\ref{tab:lag-pilot} compares Proposition~\ref{prop:history} with a simulation at \(\ell=32\), \(a=0.6\). Each of 250,000 trials draws a target sign uniformly, a history through \(m=32\), and a separate independent test pair of the same sign. Each display row uses the first \(m\) completed pairs of the same trial histories. We score the selected and correctly signed forecasts on that test pair, so the measured CRPS difference does not use the theoretical sign cost. The same experiment covers all \(33\) values of \(m\); the theoretical error probabilities are within the simultaneous Bonferroni intervals for all of them.
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Choosing between opposite lag dependences.}
+Sign error and excess CRPS on a fresh evaluation pair. MC is the Monte Carlo estimate; the last column gives one standard error of the paired CRPS difference.}
+\label{tab:lag-pilot}
+\begin{tabular}{rrrrr}
+\toprule
+& \multicolumn{2}{c}{Sign error} & \multicolumn{2}{c}{Excess CRPS}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Pairs \(m\) & Theory & MC & Theory & MC\\
+\midrule
+\tabledata{data/lag-rows}
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Experimental details}\label{app:details}
 
 \paragraph{Synthetic data.}
-Each series contains 1,024 observations. Histories range from 13 to 512 observations, with lengths sampled according to the benchmark distribution. The short runs and the long KernelSynth run use precomputed series. Other long runs generate series during training. Each generator uses the same range of window seeds for the short run and the beginning of the long run. The long KernelSynth run resumed from an early checkpoint. Switching OU corresponds to the SDE generator in the experiments. A Markov chain selects among two to four regimes, each with its own mean, rate of mean reversion and volatility.
+Each series contains 1,024 observations. Histories range from 13 to 512 observations, with lengths sampled according to the benchmark distribution. The short runs and the long KernelSynth run use precomputed series. Other long runs generate series during training. Each generator uses the same range of window seeds for the short run and the beginning of the long run. The long KernelSynth run resumed from an early checkpoint. Switching OU corresponds to the SDE generator in the experiments. A Markov chain selects among two to four regimes, each with its own mean, rate of mean reversion and volatility. Appendix~\ref{app:series-gallery} shows examples from all eleven generators and the real target histories.
 
 \paragraph{Forecasting model.}
 The transformer has six layers of width 384 and a patch length of 32. It predicts a mixture of Student-\(t\), Gaussian and log-normal densities at each future position. The likelihood factors over these positions. The Gaussian component has standard deviation \(10^{-3}\) in normalized coordinates. Training uses uniform dequantization of width \(10^{-3}\sqrt{\widehat{\mathrm{Var}}(C)+10^{-5}}\) in the original units, with \(C\) the observed history.
@@ -167,18 +273,109 @@ The transformer has six layers of width 384 and a patch length of 32. It predict
 \paragraph{Optimization.}
 We use AdamW with learning rate \(10^{-3}\) after 200 warmup steps, weight decay 0.1, moment parameters \((0.9,0.98)\), numerical stabilizer \(10^{-6}\) and gradient norm clipping at one. We train in bfloat16 with initialization seed zero. A batch contains 1,024 windows. The short run takes 1,953 steps and the long run 39,062. The time constant of the exponential weight average is two percent of the number of steps in each run. We measure the loss of the averaged weights on 100,000 held-out windows per generator. The early decline in Table~\ref{tab:early} uses the difference between the losses at steps 976 and 1,953.
 
-\paragraph{Requential estimate.}
-For each generator we run the teacher and student at the short budget in a separate experiment. The teacher trains on simulations from that generator. For shared histories, the student learns from samples drawn directly from the teacher with averaged weights. At scheduled steps the teacher takes the student's state and resumes training until its validation loss recovers or the training budget runs out. These recovery steps consume examples without communicating predictions. We sum the log ratios in the definition of \(\widehat K\) over the communicated windows. We omit message overhead.
+\paragraph{Requential KL and teacher recovery.}
+The teacher trains on windows drawn directly from the candidate generator. The student receives futures sampled from the teacher for the same histories. We score each future with both pre-update predictors, using their exponential moving averages of weights (EMA). We use direct draws and approximate iso-loss projection as in \citet[Appendix C.3]{qiu2026}. At scheduled student steps, we reset the teacher to the student's training state and train the teacher alone until it attains its previous validation loss or the budget is exhausted. The teacher's budget of 1,999,872 windows includes recovery, during which the student receives no draw. The KL estimate \(\widehat K_{\mathrm{req}}(M)\) counts only windows whose sampled futures are used to train the student. We report that sum in bits and omit message overhead. Additional Monte Carlo draws used for the error estimate and the overhead calculation do not give independent training runs.
 
 \paragraph{Forecast scores.}
 For each task we average log loss over evaluated forecast observations in the original units. The evaluation retains windows with a finite positive seasonal scale. We compute CRPS from forecast samples and divide by the historical mean absolute seasonal difference, using lag one when the seasonal lag is unavailable. Relative CRPS divides the mean scaled score by that of a forecast repeating the most recent cycle. A common positive seasonal denominator preserves the direction of the change between runs. The benchmark uses a quantile approximation, so we compare results within our implementation.
 
 \paragraph{Predictive information.}
-For each generator we also fit one model with access to the history and one without it. Both receive the short training budget and use the same training windows and fixed normalization estimated from the training data. Validation selects checkpoints and allows the conditional predictor to use the unconditional model. We measure the mean log likelihood gain from the history on 100,000 separate paired test windows. This estimates predictive \(\mathcal V\)-information \citep{xu2020} for the specified forecasting family subject to optimization error. The largest benefit from observing the past occurs for ETS. This comparison varies access to the history, whereas \eqref{eq:utility} in our experiments varies the amount of pretraining.
+At each of the two budgets we fit one model per generator with access to the history and another without it. For each pair, the budget applies to each fit, and the models share initialization, training windows and fixed normalization estimated from training data. Validation selects checkpoints and allows the conditional predictor to use the unconditional model. We measure the mean log likelihood gain from the history on 100,000 separate paired test windows. This estimates predictive \(\mathcal V\)-information \citep{xu2020} for the specified forecasting family. Matching the fits controls training conditions, but unequal optimization errors can bias the loss difference in either direction. Both this estimate and requential KL come from separate fits on simulated data. We compare them with the GIFT-Eval scores of the original pretrained forecasters at the matching generator, budget and initialization.
 
 
-\clearpage
-\section{Results by generator and forecasting task}\label{app:results}
+\section{Choosing among generators at fixed training budgets}
+\label{app:selection}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/selection.pdf}
+\caption{\textbf{Choosing synthetic data for forecasts on real series.}
+(a) Higher values indicate better agreement with forecast quality. Each point averages a Spearman correlation across eleven generators within each of 55 GIFT-Eval tasks. Open markers use distances from other dataset families while keeping each task's errors fixed.
+(b) Geometric mean CRPS ratio from selecting one generator per task; lower is better and \(1\) is seasonal na\"ive performance. The source-only rules select the highest score, the two distance rules select the closest generator, and the last row selects by observed performance on other families. Requential KL is available at 2M only.}
+\label{fig:selection}
+\end{figure}
+
+\paragraph{Information measures and selection.}
+Table~\ref{tab:source-measures} correlates each information measure with the negative of the aggregate CRPS ratio, so positive values mean better agreement. The bootstrap uses 10,000 resamples of the eleven generator-level pairs of information estimates and forecast scores. This does not account for variation across training runs or model architectures. To compute a within-task mean we first correlate across generators within each task, then average over the 55 tasks.
+
+\begin{samepage}
+\paragraph{Sensitivity to one generator.}
+A post hoc exclusion of Chaotic (ten generators) gives aggregate correlations of \(0.527\) and \(0.321\) for prequential area at 2M and 40M, \(0.430\) for requential KL at 2M, and \(0.418\) and \(0.467\) for predictive \(\mathcal V\)-information at 2M and 40M.
+\end{samepage}
+
+The top-three column in Table~\ref{tab:choices} checks whether a shortlist contains the best observed generator. It is evaluated after seeing all test scores, so it is a coverage diagnostic, not a policy for choosing the best of those three candidates.
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Information measures and fixed-budget GIFT-Eval performance.}
+Aggregate and mean within-task Spearman correlations with better CRPS. Positive correlations indicate that higher estimates accompany lower CRPS ratios.}
+\label{tab:source-measures}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Information measure & Windows & Aggregate & 95\% interval & Within-task\\
+\midrule
+\tabledata{data/source-rows}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Choice quality and shortlist coverage.}
+Each entry gives the geometric mean relative CRPS obtained by choosing the first generator, followed by the counts of tasks whose best generator is the first choice or is among the first three. All counts are out of 55. The oracle chooses using target test scores and is unavailable before evaluation.}
+\label{tab:choices}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc}
+\toprule
+Selection rule & 2M windows & 40M windows\\
+\midrule
+\tabledata{data/choice-rows}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Distances from observed histories to synthetic windows.}
+We use 8,215 real histories ending before the first test horizon (up to 300 per task before filtering). For each history we retain the longest available suffix of length \(13,16,32,64,128,256\) or \(512\), interpolate at most 20\% missing values, and discard constant fragments. For each generator and length we use 1,024 nonconstant held-out synthetic fragments. We \(z\)-normalize each fragment before computing catch22 and standardize coordinates using means and standard deviations from the pre-horizon real histories, then divide each vector by \(\sqrt{22}\). Within a length, directed 5-NN averages the Euclidean distance from each real feature vector to its fifth-nearest synthetic neighbor. Gaussian MMD uses a kernel with bandwidth equal to the median Euclidean distance between distinct real feature vectors. The per-task distance is the average over lengths, weighted by the target history counts.
+
+Besides 5-NN and MMD we examine energy distance, Wasserstein-1 and sliced Wasserstein-1 (256 common directions). The distances use the same feature vectors; they need not give the same ordering. With \(D_{g,u}\) denoting the distance from generator \(g\) to the histories of task \(u\), and \(R_{g,t}\) the relative CRPS for task \(t\), set
+\[
+ r_{t,u}=\operatorname{Spearman}_g(D_{g,u},R_{g,t}),\qquad
+ b_t=\frac{1}{|U_t|}\sum_{u\in U_t}r_{t,u},
+ \quad U_t=\{u:\mathrm{family}(u)\ne \mathrm{family}(t)\}.
+\]
+We group configurations whose dataset identifiers are the same, including alternate sampling frequencies, and group related M4, ETT, Bitbrains and Bizitobs variants, giving 19 families. For the other-family evaluation rule in Figure~\ref{fig:selection}, we fix the choice for each family using only forecasting outcomes from these outside families.
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Task-matched histories versus the off-family control.}
+The middle columns are mean correlations over the 55 tasks. The last column gives a paired 95\% percentile interval for the mean difference using 10,000 resamples of the 19 families with reference scaling, fitted models and controls held fixed. The intervals do not adjust for examining several distance measures.}
+\label{tab:distance-controls}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr}
+\toprule
+Measure & Windows & Matched & Control & Difference & 95\% interval\\
+\midrule
+\tabledata{data/similarity-rows}
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Distance sensitivity.}
+On a second block of held-out synthetic fragments the 40M mean within-task correlations are \(0.488\) for 5-NN and \(0.427\) for MMD. Using only 512-point histories gives \(0.473\) and \(0.456\) on the 39 tasks that have such histories. Both Wasserstein measures have mean correlations near zero in the original feature scale. The highly dispersed \emph{embedding\_dist} coordinate can dominate transport distances: for several generators the lower bound on \(W_1\) obtained from this coordinate alone nearly equals \(W_1\) itself. These checks show why the representation and distance choice should be fixed before testing on new targets.
+
+\section{Forecast changes between the 2M and 40M training runs}\label{app:results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/progress.pdf}
+\caption{\textbf{The effect of additional pretraining.} Changes from 2M to 40M windows for eleven generators. Left: increase in prequential area. Center: log-loss gains on fresh simulations from the source. Right: median and interquartile range of log-loss gains across 55 GIFT-Eval tasks; negative values indicate worse forecasts.}
+\label{fig:progress}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/frequencies.pdf}
+\caption{\textbf{Forecast gains at different time scales.} Each cell gives the reduction in log loss in nats per observation from the short run to the long run. Each column uses the same two forecasters throughout. Rows show all GIFT-Eval datasets with multiple sampling frequencies under the same dataset identifier. Intervals are in minutes (m), hours (h), days (d), weeks (w) or months (mo). Colors saturate at \(\pm0.2\) nats.}
+\label{fig:freq}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -208,16 +405,42 @@ Measurement & Log loss & Log loss & CRPS \\
 Prequential area, short run & 0.945 & 0.061 & $-0.050$ \\
 Requential KL, short run & 0.864 & 0.089 & $-0.060$ \\
 Decline in held-out loss, short run & 0.955 & 0.067 & $-0.024$ \\
+Predictive \(\mathcal V\)-information, short run & 0.155 & $-0.143$ & $-0.219$ \\
 \midrule
 Increase in area between runs & 0.955 & 0.059 & $-0.026$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
+The change in prequential area per additional window in the second half of the short run, and the reduction in held-out log loss over that interval, rank the eleven generators identically. Neither ranks generators reliably by their later gains on real series (Table~\ref{tab:early}).
+
 The early prequential and requential estimates have Spearman correlation \(0.945\). The last row of Table~\ref{tab:early} uses both training runs. The increase in area and the gain on simulations share both endpoint losses, so some association follows from the construction of the two statistics. CRPS gain is the logarithm of the ratio of the short run's score to the long run's score.
 
 \paragraph{Variation across frequencies.}
-We take the dataset identifier before the first slash in the GIFT-Eval configuration name. The fifteen identifiers with at least two sampling frequencies account for 42 of the 55 tasks. The remaining tasks enter Figure~\ref{fig:progress} and both tables above. For each of the 165 combinations in Figure~\ref{fig:freq}, we compare the largest and smallest log loss gains. If we require an improvement and a deterioration both exceeding \(0.01\) nats in magnitude, 79 combinations meet this criterion. At \(0.05\) nats the count is 36. These thresholds describe the sizes of the observed changes.
+Longer training on the regime-switching Ornstein--Uhlenbeck generator improves daily and weekly forecasts of the Saugeen River's flow, but worsens monthly forecasts by both scores. The tasks can differ in horizon and evaluation period as well as frequency. The two training runs also differ in optimizer steps and weight averaging.
+
+
+Grouping tasks by the dataset identifier before the first slash gives fifteen datasets with multiple frequencies, covering 42 of the 55 tasks. The remaining tasks enter Figure~\ref{fig:progress} and both tables above. For each of the 165 combinations in Figure~\ref{fig:freq}, we compare the largest and smallest log loss gains. Of these combinations, 79 have an improvement and a deterioration both larger than \(0.01\) nats in magnitude; 36 do at the \(0.05\)-nat threshold.
 
 \paragraph{Use of AI tools.}
-An AI assistant helped derive the finite-class area identity, the rolling-window calculation and the bounds for permutations of training savings. It also helped design the comparisons across training budgets and frequencies, implement the analysis of recorded experiments, prepare figures and draft the manuscript.
+An AI assistant helped derive the finite-class area identity, the rolling-window calculation and the bounds for permutations of training savings. It also helped design the comparisons across training budgets and frequencies, implement the analysis of recorded experiments, prepare figures and draft the manuscript. It also assisted with the fixed-budget selection analysis and with revising the text.
+
+\clearpage
+\section{Examples of synthetic and real time series}
+\label{app:series-gallery}
+
+\begin{figure}[!ht]
+\centering
+{\small\bfseries (a) Synthetic generator draws}\par
+\includegraphics[width=.95\linewidth]{figures/generator_gallery.pdf}\par\smallskip
+{\small\bfseries (b) Observed GIFT-Eval histories}\par
+\includegraphics[width=.95\linewidth]{figures/gift_eval_gallery.pdf}
+\caption{\textbf{Example inputs for synthetic pretraining and real forecasting.}
+(a) Five 192-point draws per generator (seeds 12--16). SDE is Switching OU;
+TSI at seed 13 is constant.
+(b) Last 192 pre-forecast history positions for one series in each of
+fifteen short-horizon GIFT-Eval configurations. Sampling intervals appear
+under dataset names; gaps indicate missing values.
+All panels show original values with independent vertical scales, not forecasts or scores.}
+\label{fig:series-gallery}
+\end{figure}

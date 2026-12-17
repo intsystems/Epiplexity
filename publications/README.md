@@ -2,7 +2,7 @@
 
 | Current document | Read | Source and reproduction |
 | --- | --- | --- |
-| CPAL 2027 manuscript: *Epiplexity and the Predictive Value of Synthetic Time Series* | [PDF](cpal2027/main.pdf) | [LaTeX and analysis](cpal2027/README.md) |
+| CPAL 2027 manuscript: *Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?* | [PDF](cpal2027/main.pdf) | [LaTeX and analysis](cpal2027/README.md) |
 | `episynth` technical report | [PDF](technical_report/main.pdf) | [LaTeX and executable examples](technical_report/README.md) |
 | Epiplexity blog post | [Post](blogpost/epiplexity.md) | [Preview and publishing instructions](blogpost/README.md) |
 
