@@ -14,21 +14,21 @@
 .. class:: center
 
     :Research topic: Epiplexity and transfer in synthetic time-series pretraining
-    :Research category: CoIS, BMM
+    :Courses: Creation of Intelligent Systems (CoIS), Bayesian Multimodeling (BMM)
     :Authors: Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy
-    :Research supervisor: To be confirmed
-    :Research adviser (if applicable): To be confirmed
 
 Abstract
 ========
 
-We develop ``episynth``, a Python library for studying what forecasting models
-learn from synthetic time series. It connects seeded generation, probabilistic
-training, information measurements, and evaluation on real forecasting tasks.
-We study when the structure learned during pretraining improves forecasts
-on a new series. Longer training improved forecasts on fresh simulations
-from every generator we studied. On real series, the benefit varied even
-between daily and monthly forecasts of the same quantity.
+Can epiplexity estimates help choose synthetic pretraining data for
+forecasting real time series? We developed ``episynth``, a Python library
+for generating synthetic series, training probabilistic forecasters, and
+evaluating them on held-out data. We used it to train Moirai-Small models
+on data from eleven generators, test them on fresh simulations, and evaluate
+zero-shot transfer on 55 short-horizon GIFT-Eval tasks. In the fixed-budget
+comparisons, prequential coding estimates, requential coding estimates, and
+predictive V-information had weak rank correlations with real-series
+forecast accuracy across generators.
 
 Publications
 ============
