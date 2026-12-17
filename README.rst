@@ -27,8 +27,8 @@ evaluating them on held-out data. We used it to train Moirai-Small models
 on data from eleven generators, test them on fresh simulations, and evaluate
 zero-shot transfer on 55 short-horizon GIFT-Eval tasks. In the fixed-budget
 comparisons, prequential coding estimates, requential coding estimates, and
-predictive V-information had weak rank correlations with real-series
-forecast accuracy across generators.
+predictive V-information showed little agreement with the ordering of
+generators by forecast accuracy on real series.
 
 Publications
 ============
