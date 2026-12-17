@@ -1,5 +1,6 @@
 """Rebuild the three coding comparisons from archived measurements."""
 
+import argparse
 import csv
 import sys
 from pathlib import Path
@@ -118,7 +119,7 @@ def arrows(pairs: list[tuple[dict, dict]]) -> None:
     plt.close(fig)
 
 
-def main() -> None:
+def main(*, update_blog_images: bool = False) -> None:
     from requential_plot import render_figure as render_requential
     from v_information_transfer import render_figure as render_v_information
 
@@ -153,9 +154,19 @@ def main() -> None:
             figure = stem.with_suffix(suffix)
             figure.replace(FIGURES / figure.name)
     arrows([(pre[k], row) for k, row in req.items()])
-    for name in ("prequential_to_requential_crps_2m.png", "v_information_vs_crps.png"):
-        copyfile(FIGURES / name, BLOG_IMAGES / name)
+    if update_blog_images:
+        for name in (
+            "prequential_to_requential_crps_2m.png",
+            "v_information_vs_crps.png",
+        ):
+            copyfile(FIGURES / name, BLOG_IMAGES / name)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--update-blog-images",
+        action="store_true",
+        help="Also replace the two shared PNGs in the blog.",
+    )
+    main(update_blog_images=parser.parse_args().update_blog_images)

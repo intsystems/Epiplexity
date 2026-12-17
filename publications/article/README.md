@@ -1,57 +1,45 @@
-# Earlier research article
+# Epiplexity and Transfer in Synthetic Time-Series Pretraining
 
-The [current CPAL manuscript](../cpal2027/README.md) builds on the experiment tables in this directory. See the [document history](../README.md) for fixed revisions.
+[Article PDF (19 pages)](main.pdf) · [LaTeX](main.tex) · [Bibliography](references.bib) ·
+[Fixed revisions](../README.md#document-history)
 
-[Read the article](main.pdf): *Epiplexity and Transfer in Synthetic Time-Series Pretraining*
-(19 pages including references and appendices).
-The manuscript is [main.tex](main.tex), with references in [references.bib](references.bib).
+This earlier study reports the original eleven-generator comparison and
+develops the coding and transfer analysis. The [current CPAL paper](../cpal2027/README.md)
+is a separate manuscript. It uses some of the shared experiment tables here,
+as do the [technical report](../technical_report/README.md) and
+[prequential-coding slides](../slides/poc_prequential/README.md).
 
-Section 6.5 (Table 6) compares directed 5-NN coverage and Gaussian MMD in
-catch22 space against relative CRPS across all eleven generators. The
-[feature-space supplement](feature_space/supplement.pdf) reports all five
-measures examined and the sensitivity checks. Its
-[reproduction instructions and data](feature_space/README.md) are separate
-from the main manuscript build.
-
-Section 2 connects synthetic forecasting, description length, and prior
-evidence on transfer. Section 3 defines the zero-shot generator-selection
-objective and its ranking hypothesis. Section 4 develops the prequential
-estimate and describes requential coding, predictive V-information, and the
-OU Bayes reference. Sections 5 and 6 define and report CRPS and MASE ratios
-for eleven generators at both training budgets. The full comparison shows
-weak rank associations with CRPS for excess prequential loss, 2M
-requential KL, and predictive V-information at 2M and 40M windows.
-Section 8, Proposed Theory, develops bounds for computable predictive laws,
-separates excess prequential area from description length, and studies
-transfer through a restricted model of predictive mechanisms. Appendix B
-derives the dependence of learning-curve areas on the scoring rule.
-
-The [six-page supplement](temporal_identifiability/supplement.pdf) gives an
-exact source-selection error and CRPS penalty for two Gaussian lag processes.
-Sections S5 and S6 prove and test the two theorems in Section 8, including
-an example of power-law area growth at bounded description length and a
-sharp transfer bound for imperfect alignment.
-[Sources, simulations and archived comparisons](temporal_identifiability/README.md)
-are in a separate directory.
-
-The [technical report](../technical_report/README.md) describes our `episynth`
-library, architecture, interfaces, and executable examples. The
-[journal](../journal/journal.tex) retains the broader research notes. The [original outline](../paper/README.md) predates both manuscripts.
+| Supplement | Read | Reproduce |
+| --- | --- | --- |
+| Target similarity in catch22 feature space (Section 6.5 and Table 6) | [PDF, 3 pages](feature_space/supplement.pdf) | [Analysis from archived feature distances](feature_space/README.md) |
+| Temporal identifiability and prequential area (Section 8) | [PDF, 6 pages](temporal_identifiability/supplement.pdf) | [Theory and numerical checks](temporal_identifiability/README.md) |
 
 ## Build and reproduce
 
-Use Python 3.10 or newer. From this directory:
+From this directory, use pdfLaTeX and BibTeX to check the article and both
+supplements against their committed tables and figures:
+
+```console
+python build_report.py --check
+```
+
+This writes only to the ignored `build/` directories, leaving the tracked
+PDFs and verification record unchanged. The check enforces the article's
+19-page limit and checks all three documents for unresolved references
+and overflowing boxes.
+
+To recompute the article and temporal-identifiability results from the
+archived inputs, use Python 3.10 or newer:
 
 ```console
 python -m pip install -r requirements.txt
 python reproduce.py
-python build_report.py
 ```
 
-Compilation requires pdfLaTeX and BibTeX. Committed tables and figures also
-allow `build_report.py` to build both PDFs on its own. It checks both documents
-for unresolved references and overflowing boxes. It also checks the nineteen-page
-limit for the main article and records its PDF and source hashes.
+Run `python build_report.py` without `--check` when intentionally updating
+the tracked article and temporal supplement PDFs. The article build writes
+the PDF and source hashes to `data/build_verification.json`. The catch22
+supplement has [its own reproduction commands](feature_space/README.md).
 
 `reproduce.py` runs the following scripts in order:
 
@@ -75,7 +63,9 @@ artifact locations documented in [the experiment README](../../experiments/episy
 
 From this directory, run `python plot_coding_transfer.py` to rebuild the three coding comparison figures on CPU from repository data.
 The full `reproduce.py` command also runs this step.
-The plotting step copies the paired coding and V-information PNGs to the blog's `images/` directory.
+To deliberately update the two matching blog assets, run
+`python plot_coding_transfer.py --update-blog-images`. The article reproducer
+leaves blog files unchanged.
 
 | Figure (PNG and PDF) | Plot data under `data/` |
 | --- | --- |

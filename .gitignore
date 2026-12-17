@@ -39,13 +39,21 @@ logs/
 checkpoints/
 runs/
 
-# LaTeX (paper/, slides/, notes/)
+# LaTeX intermediate files. Published PDFs and their inputs stay tracked.
 *.aux
 *.log
 *.bbl
 *.blg
 *.out
 *.toc
+*.fls
+*.fdb_latexmk
+*.synctex
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
 # macOS
 .DS_Store
 
