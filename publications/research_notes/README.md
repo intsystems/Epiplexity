@@ -11,6 +11,7 @@ and the project's historical material.
 | [Earlier generator study](../article/README.md) ([PDF](../article/main.pdf)) | Eleven-generator comparison, coding estimates, and shared inputs to the current paper and technical report |
 | [catch22 feature-space analysis](../article/feature_space/README.md) ([PDF](../article/feature_space/supplement.pdf)) | Feature distances and transfer to individual forecasting targets |
 | [Temporal identifiability and prequential area](../article/temporal_identifiability/README.md) ([PDF](../article/temporal_identifiability/supplement.pdf)) | Gaussian lag examples, source-selection errors and bounds under imperfect alignment |
+| Prequential area in controlled time series: [calibration](../../experiments/demos/E3B_OU_calibration.ipynb), [follow-up](../../experiments/demos/E3B_OU_followup.ipynb), [replication and dependence pilot](../../experiments/demos/E3B_replication_and_E2_pilot.ipynb) | Executed notebooks with archived runs: how the final predictor changes prequential area, and how dependence between forecast steps affects excess loss |
 | [Research journal](journal/journal.pdf) ([LaTeX](journal/journal.tex)) | Extended experimental analyses, alternative explanations and exploratory comparisons |
 | [Experiment records](../../experiments/episynth/README.md) | Training runs, benchmark inputs and provenance |
 
