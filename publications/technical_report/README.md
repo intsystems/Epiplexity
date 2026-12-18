@@ -1,4 +1,4 @@
-# episynth technical report
+# episynth: A Python Library for Epiplexity Estimation and Synthetic Time Series Generation
 
 [Read the report](main.pdf) · [LaTeX source](main.tex) · [Companion analysis](../article/README.md) · [Current manuscript](../cpal2027/README.md)
 

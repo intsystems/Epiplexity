@@ -1,13 +1,13 @@
 |test| |docs|
 
-`Documentation website <https://intsystems.github.io/Epiplexity/>`_
+`Documentation website <https://intsystems.github.io/episynth/>`_
 
-.. |test| image:: https://github.com/intsystems/Epiplexity/actions/workflows/test.yml/badge.svg?branch=main
-    :target: https://github.com/intsystems/Epiplexity/actions/workflows/test.yml
+.. |test| image:: https://github.com/intsystems/episynth/actions/workflows/test.yml/badge.svg?branch=main
+    :target: https://github.com/intsystems/episynth/actions/workflows/test.yml
     :alt: Test status
 
-.. |docs| image:: https://github.com/intsystems/Epiplexity/actions/workflows/docs.yaml/badge.svg?branch=main
-    :target: https://github.com/intsystems/Epiplexity/actions/workflows/docs.yaml
+.. |docs| image:: https://github.com/intsystems/episynth/actions/workflows/docs.yaml/badge.svg?branch=main
+    :target: https://github.com/intsystems/episynth/actions/workflows/docs.yaml
     :alt: Docs status
 
 
@@ -35,7 +35,7 @@ Publications
 
 * **Read the current paper:** `Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting? <publications/cpal2027/main.pdf>`_
   (CPAL 2027 manuscript). See its `build and analysis instructions <publications/cpal2027/README.md>`_.
-* **Use the library:** see the `episynth documentation <https://intsystems.github.io/Epiplexity/>`_
+* **Use the library:** see the `episynth documentation <https://intsystems.github.io/episynth/>`_
   and the `technical report with runnable examples <publications/technical_report/README.md>`_.
 * **Read the blog:** see the `Epiplexity blog post <publications/blogpost/README.md>`_.
 * **Explore the research:** the `research notes <publications/research_notes/README.md>`_
@@ -47,7 +47,7 @@ Measurement methods
 
 We implemented synthetic generators in ``episynth``, including **Chaotic**,
 which produces trajectories from Lorenz and Mackey–Glass dynamics. The
-`generator catalog <https://github.com/intsystems/Epiplexity/blob/main/doc/source/generators.rst>`_
+`generator catalog <https://github.com/intsystems/episynth/blob/main/doc/source/generators.rst>`_
 describes the available sources. We also implemented three estimators.
 
 * **Prequential coding** measures how much extra log-loss accumulates during
@@ -58,9 +58,9 @@ describes the available sources. We also implemented three estimators.
   when the predictor has access to the forecast context.
 
 The library also provides a Bayesian log-loss reference for the **OU** generator.
-See the `measurement guide <https://intsystems.github.io/Epiplexity/measurements.html>`_
+See the `measurement guide <https://intsystems.github.io/episynth/measurements.html>`_
 for units, inputs, and commands. The
-`CPU notebook <https://github.com/intsystems/Epiplexity/blob/main/experiments/demos/demo_estimators.ipynb>`_
+`CPU notebook <https://github.com/intsystems/episynth/blob/main/experiments/demos/demo_estimators.ipynb>`_
 and `meeting slides <publications/research_notes/archive/slides/poc_prequential/episynth_poc_prequential.pdf>`_
 show the three estimators and compare their measurements with archived CRPS.
 
@@ -122,7 +122,7 @@ To build it locally:
 The generated API example is ``doc/_build/api/estimators.html``. See
 ``doc/source/installation.rst`` for standalone hosting and GitHub Pages setup.
 The Pages source must be configured as **GitHub Actions**. The expected URL is
-https://intsystems.github.io/Epiplexity/; a successful deployment is required to
+https://intsystems.github.io/episynth/; a successful deployment is required to
 update the online site. Pull requests build documentation without publishing.
 If the site returns 404 and Actions shows a separate **pages build and deployment**
 run using Jekyll, change **Settings → Pages → Source** from branch publishing to

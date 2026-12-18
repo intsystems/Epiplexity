@@ -12,7 +12,7 @@
 \definecolor{reportcode}{HTML}{F3F6F8}
 \usepackage[colorlinks=true,linkcolor=reportnavy,citecolor=reportnavy,urlcolor=reportnavy]{hyperref}
 \hypersetup{
-  pdftitle={episynth: Evaluating Synthetic Time-Series Generators for Forecasting},
+  pdftitle={episynth: A Python Library for Epiplexity Estimation and Synthetic Time Series Generation},
   pdfauthor={Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy}
 }
 \titleformat{\section}{\Large\bfseries\color{reportnavy}}{\thesection}{0.65em}{}
@@ -45,7 +45,7 @@
   backgroundcolor=\color{reportcode}, frame=l, rulecolor=\color{reportrule},
   xleftmargin=5pt, framesep=5pt, aboveskip=6pt, belowskip=6pt
 }
-\newcommand{\repolink}[2]{\href{https://github.com/intsystems/Epiplexity/blob/main/#1}{#2}}
+\newcommand{\repolink}[2]{\href{https://github.com/intsystems/episynth/blob/main/#1}{#2}}
 \newcommand{\testlink}[2]{\repolink{tests/episynth/test_#1.py}{#2}}
 \input{data/check_summary.tex}
 
@@ -54,7 +54,7 @@
 {\sffamily\bfseries\small\color{reportmuted} Technical report\par}
 \vspace{9pt}
 {\fontsize{35}{38}\selectfont\bfseries\color{reportnavy} episynth\par}
-{\LARGE\bfseries Evaluating Synthetic Time-Series\\Generators for Forecasting\par}
+{\LARGE\bfseries A Python Library for Epiplexity Estimation\\and Synthetic Time Series Generation\par}
 \vspace{8pt}
 Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy\\
 {\small Moscow Institute of Physics and Technology \hfill 25 November 2026\par}
@@ -65,7 +65,7 @@ Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy\\
 \textbf{Abstract.}
 We compare synthetic time-series generators using prequential coding, requential coding, and predictive $\mathcal V$-information.
 Across eleven generators, the prequential measure gave little guidance about which pretrained forecaster would perform best on real series at either training budget.
-\href{https://github.com/intsystems/Epiplexity}{Project repository.}
+\href{https://github.com/intsystems/episynth}{Project repository.}
 
 \section{Choosing a generator for pretraining}\label{sec:scope}
 Suppose you can afford to train a forecaster on two million synthetic

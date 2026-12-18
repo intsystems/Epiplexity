@@ -334,11 +334,11 @@ identity; for requential, seeded regeneration and separately labeled code
 costs; for V-information, paired held-out scoring; for the OU reference,
 the single-node Gaussian case and quadrature convergence.
 
-The `technical report <https://github.com/intsystems/Epiplexity/blob/main/publications/technical_report/main.pdf>`_
+The `technical report <https://github.com/intsystems/episynth/blob/main/publications/technical_report/main.pdf>`_
 contains a comparison of the methods and executable examples. The
-`earlier research article <https://github.com/intsystems/Epiplexity/blob/main/publications/article/main.pdf>`_
+`earlier research article <https://github.com/intsystems/episynth/blob/main/publications/article/main.pdf>`_
 reports the original transfer experiments. The
-`CPAL 2027 manuscript <https://github.com/intsystems/Epiplexity/blob/main/publications/cpal2027/main.pdf>`_
+`CPAL 2027 manuscript <https://github.com/intsystems/episynth/blob/main/publications/cpal2027/main.pdf>`_
 examines when learned structure improves forecasts of new series.
 See :doc:`api/estimators` for the current
 estimator API and :doc:`extending` for registration mechanics.

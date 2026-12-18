@@ -38,7 +38,7 @@ Saved series
 with 2 million windows and an online series with 40 million windows, together
 with configurations, learning curves, held-out summaries, GIFT-Eval summaries,
 analysis tables, figures and scripts. See
-`the experiment README <https://github.com/intsystems/Epiplexity/blob/main/experiments/episynth/README.md>`_
+`the experiment README <https://github.com/intsystems/episynth/blob/main/experiments/episynth/README.md>`_
 for exact artifacts and the release holding large per-window losses.
 
 ARIMA coefficient sampling

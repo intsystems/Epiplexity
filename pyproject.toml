@@ -39,8 +39,8 @@ dev = [
 checks = ["fbm==0.3.0", "timesynth @ git+https://github.com/TimeSynth/TimeSynth.git"]
 
 [project.urls]
-Repository = "https://github.com/intsystems/Epiplexity"
-Documentation = "https://intsystems.github.io/Epiplexity/"
+Repository = "https://github.com/intsystems/episynth"
+Documentation = "https://intsystems.github.io/episynth/"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

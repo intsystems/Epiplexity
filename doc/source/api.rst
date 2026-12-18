@@ -6,7 +6,7 @@ These pages are generated from the implementation's docstrings and annotations b
 sections rendered by ``sphinx.ext.napoleon``. Class pages include public methods
 and constructor documentation. Private helpers (names starting with ``_``) are internal.
 
-The package is ``episynth``; the GitHub repository remains ``intsystems/Epiplexity``.
+The Python package and GitHub repository are both named ``episynth``.
 Use the registries exported by ``episynth.generators`` and ``episynth.estimators``
 for normal experiments; the implementation modules below give the full contracts.
 

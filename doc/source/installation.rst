@@ -13,7 +13,7 @@ Install the library
 
 .. code-block:: bash
 
-   python -m pip install git+https://github.com/intsystems/Epiplexity.git
+   python -m pip install git+https://github.com/intsystems/episynth.git
    python -c "import episynth; print(episynth.__version__)"
    # To uninstall: python -m pip uninstall episynth
 
@@ -24,8 +24,8 @@ Use `uv <https://docs.astral.sh/uv/>`_ and the committed lockfile:
 
 .. code-block:: bash
 
-   git clone https://github.com/intsystems/Epiplexity.git
-   cd Epiplexity
+   git clone https://github.com/intsystems/episynth.git
+   cd episynth
    uv sync --locked --extra dev
    uv run --no-sync pytest tests/
    uv run --no-sync ruff check src/ tests/ experiments/demos/ doc/source/conf.py
@@ -86,7 +86,7 @@ Automatic deployment is disabled as required by the course. Pushes and pull requ
 never publish; the existing online site stays available until the next manual deployment.
 Deployment uses Pages artifacts, without a
 ``gh-pages`` branch. The expected project URL is
-``https://intsystems.github.io/Epiplexity/``. After a deployment, use the URL
+``https://intsystems.github.io/episynth/``. After a deployment, use the URL
 reported by the deployment job to check the Architecture and Generators
 pages. Verify that the published text matches the English Sphinx build
 and that the Chaotic section and its numerical checks are visible.

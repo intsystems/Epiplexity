@@ -28,7 +28,7 @@ napoleon_use_ivar = True
 exclude_patterns = []
 html_theme = "sphinx_rtd_theme"
 html_title = "episynth documentation"
-html_baseurl = "https://intsystems.github.io/Epiplexity/"
+html_baseurl = "https://intsystems.github.io/episynth/"
 html_context = {
     "display_github": True,
     "github_user": "intsystems",

@@ -7,14 +7,14 @@ when its pretraining data improve forecasting on real datasets under a fixed
 training-data budget. ``episynth`` compares generators through controlled training
 and GIFT-Eval evaluation, and tests epiplexity-based measurements as selection
 signals. The current experiments use a small Moirai model. The project repository is
-`intsystems/Epiplexity <https://github.com/intsystems/Epiplexity>`_.
+`intsystems/episynth <https://github.com/intsystems/episynth>`_.
 
 Generate two series on CPU
 --------------------------
 
 .. code-block:: bash
 
-   python -m pip install git+https://github.com/intsystems/Epiplexity.git
+   python -m pip install git+https://github.com/intsystems/episynth.git
    python -c "from episynth.generators import Chaotic; print(Chaotic(length=64).generate([0, 1]).shape)"
 
 The result is ``(2, 64)``, one row of 64 observations per seed.
