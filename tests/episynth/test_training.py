@@ -491,3 +491,25 @@ def test_resume_restores_step_log_header(tmp_path, headerless_rows):
         ],
         *headerless_rows,
     ]
+
+
+@pytest.mark.parametrize("damage", ["foreign", "corrupt", "wrong_step"])
+def test_resume_repairs_incompatible_final_checkpoint(tmp_path, damage):
+    trainer = _tiny(tmp_path)
+    trainer.run()
+    path = trainer.out_dir / "ckpt_1.pt"
+    if damage == "corrupt":
+        path.write_bytes(b"broken")
+    else:
+        saved = torch.load(path, weights_only=True)
+        if damage == "foreign":
+            saved["config"]["init_seed"] = 17
+        else:
+            saved["step"] -= 1
+        torch.save(saved, path)
+    _tiny(tmp_path).run()
+    final = torch.load(path, weights_only=True)
+    assert final["step"] == trainer.config.n_steps
+    assert final["config"]["init_seed"] == trainer.config.init_seed
+    for name, value in trainer.model.state_dict().items():
+        assert torch.equal(value, final["model"][name])

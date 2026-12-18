@@ -26,6 +26,39 @@ held-out windows starting at seed 10⁹, and a batch size of 1,024.
 Both series use the same window seeds. Series 1 matches the first 2 million
 windows of series 2.
 
+## Multi-seed replication
+
+The [December 17 tables and plots] cover 11 generators, two budgets, and initialization seeds 0, 1, and 2.
+The two scatter plots use `measurements.csv`.
+The other plots use `variation.csv`, `agreement.csv`, and `correlations.csv`.
+Run from the repository root with NumPy, pandas, SciPy, and Matplotlib to render the five PNG and PDF pairs into a new directory.
+
+```bash
+scripts=experiments/episynth/scripts
+study=experiments/episynth/prequential-production-20261217
+python "$scripts/prequential_analysis.py" "$study" --plot-to "$study/build/figures"
+```
+
+For a new GPU sweep, set `STORAGE` to the absolute path of the shared storage root containing the December corpora, KernelSynth shards, GIFT-Eval snapshot, and requential milestones.
+Select a free GPU for replay.
+The queue trains each budget separately, scores its EMA checkpoint on 55 tasks, and collects the tables and figures.
+To resume after all workers exit, rerun the last command with the same `run` directory and checkout.
+
+```bash
+set -eu
+scripts=experiments/episynth/scripts
+export PYTHONPATH="$PWD/src:$PWD:$PWD/$scripts"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+archive="${STORAGE:?Set STORAGE}/experiments/prequential-production-20261217"
+run="$STORAGE/experiments/prequential-production-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir "$run" "$run/checks" "$run/logs"
+ln -s "$archive/corpora" "$run/corpora"
+cp "$archive/checks/"{baseline,tree}.json "$run/checks/"
+CUDA_VISIBLE_DEVICES=7 TORCHINDUCTOR_CACHE_DIR="$run/cache/gpu7/inductor" TRITON_CACHE_DIR="$run/cache/gpu7/triton" CUDA_CACHE_PATH="$run/cache/gpu7/cuda" python "$scripts/prequential_transfer.py" "$run" replay
+python "$scripts/prequential_transfer.py" "$run" prepare
+nohup python "$scripts/prequential_queue.py" "$run" >>"$run/logs/supervisor.log" 2>&1 </dev/null &
+```
+
 ## Archive contents
 
 ```text
@@ -275,3 +308,5 @@ python experiments/episynth/scripts/requential_transfer.py --root "$REQ_ARCHIVE"
   Concurrent writers on the shared FUSE mount produced missing-file errors during compilation.
   The launcher gives each GPU a compiler cache under `$XDG_CACHE_HOME/episynth-compile`, with `~/.cache` as the fallback.
   Corpus shards and model checkpoints live under `$ROOT/data` and `$ROOT/runs`.
+
+[December 17 tables and plots]: prequential-production-20261217/

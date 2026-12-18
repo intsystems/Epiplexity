@@ -33,6 +33,7 @@ import csv
 import hashlib
 import json
 import math
+import shutil
 import time
 from pathlib import Path
 from typing import Literal
@@ -353,23 +354,40 @@ class Trainer:
                     " directory"
                 )
 
+    resume_interval = 0
+
+    def _checkpoint_state(self) -> dict:
+        return {
+            "step": self.step,
+            "model": self.model.state_dict(),
+            "ema": [t.cpu() for t in self.ema],
+            "optimizer": self.optimizer.state_dict(),
+            "config": self.config.model_dump(),
+            "spec": self.spec.model_dump(),
+            "model_config": self.model.config.model_dump(),
+            "generator": self.generator.name,
+            "source": source_description(self.generator),
+        }
+
     def save(self, path: Path) -> None:
-        """Atomically retains weights, EMA, optimizer and step number."""
+        """Publish the complete state in one rename."""
         temporary = path.with_suffix(path.suffix + ".tmp")
-        torch.save(
-            {
-                "step": self.step,
-                "model": self.model.state_dict(),
-                "ema": [t.cpu() for t in self.ema],
-                "optimizer": self.optimizer.state_dict(),
-                "config": self.config.model_dump(),
-                "spec": self.spec.model_dump(),
-                "model_config": self.model.config.model_dump(),
-                "generator": self.generator.name,
-                "source": source_description(self.generator),
-            },
-            temporary,
-        )
+        torch.save(self._checkpoint_state(), temporary)
+        temporary.replace(path)
+
+    def _publish_checkpoint(self, fraction: float, *, repair: bool = False) -> None:
+        last = self.out_dir / "last.pt"
+        path = self.out_dir / f"ckpt_{fraction:g}.pt"
+        if repair and path.is_file():
+            with last.open("rb") as source, path.open("rb") as target:
+                while chunk := source.read(1024 * 1024):
+                    if target.read(len(chunk)) != chunk:
+                        break
+                else:
+                    if not target.read(1):
+                        return
+        temporary = path.with_suffix(".pt.tmp")
+        shutil.copyfile(last, temporary)
         temporary.replace(path)
 
     def load(self, path: Path) -> None:
@@ -522,6 +540,13 @@ class Trainer:
                         f"missing or incomplete training log: {path}"
                     )
         self._truncate_steps()
+        fraction = self.checkpoint_steps().get(self.step)
+        if fraction is not None:
+            self._publish_checkpoint(fraction, repair=True)
+            if fraction != 1 and not any(
+                r.get("step") == self.step for r in self._heldout_records()
+            ):
+                self._evaluate_checkpoint(fraction)
         if self.step == cfg.n_steps:
             self._finalize()
             return
@@ -605,9 +630,6 @@ class Trainer:
         """Repair final evaluation after a stop between saving weights and
         scores.
         """
-        checkpoint = self.out_dir / "ckpt_1.pt"
-        if not checkpoint.exists():
-            self.save(checkpoint)
         variants = self._evaluation_variants()
         path = self.out_dir / "heldout.jsonl"
         record = {}
@@ -695,10 +717,12 @@ class Trainer:
             with self._autocast(cfg.precision):
                 per_window, scale_log_vals = self.compute_loss(batch)
             loss = per_window.mean() / self.spec.horizon
+            if not math.isfinite(loss.item()):
+                raise FloatingPointError(f"nonfinite loss at step {self.step + 1}")
             self.optimizer.zero_grad(set_to_none=True)
             loss.backward()
             grad_norm = torch.nn.utils.clip_grad_norm_(
-                self.params, cfg.grad_clip
+                self.params, cfg.grad_clip, error_if_nonfinite=True
             )
             self.optimizer.step()
             with torch.no_grad():
@@ -731,11 +755,14 @@ class Trainer:
                 )
                 steps_file.flush()
                 acc_loss, acc_n = 0.0, 0
-            if self.step in ckpts:
+            if self.step in ckpts or (
+                self.resume_interval and self.step % self.resume_interval == 0
+            ):
                 loss_log.flush()
                 scale_log.flush()
-                self.save(self.out_dir / f"ckpt_{ckpts[self.step]:g}.pt")
                 self.save(last)
+            if self.step in ckpts:
+                self._publish_checkpoint(ckpts[self.step])
                 self._evaluate_checkpoint(ckpts[self.step])
 
 
