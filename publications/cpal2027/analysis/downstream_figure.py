@@ -84,16 +84,6 @@ PREFERRED = {
 }
 
 
-# Name the points discussed in the paper; all measured runs are still plotted.
-FOCAL = {
-    ("prequential", 0): {"chaotic", "kernelsynth"},
-    ("prequential", 1): {"chaotic", "kernelsynth", "waveform"},
-    ("requential", 0): {"chaotic", "kernelsynth"},
-    ("v-information", 0): {"ets", "kernelsynth"},
-    ("v-information", 1): {"ets", "kernelsynth"},
-}
-
-
 def measurement_pairs():
     read = lambda name: pd.read_csv(DATA / (name + ".csv"), float_precision="round_trip")
     raw = read("run_statistics").set_index(KEYS).sort_index()
@@ -166,19 +156,25 @@ def cross(a, b, c, d):
     return orient(a,b,c)*orient(a,b,d)<0 and orient(c,d,a)*orient(c,d,b)<0
 
 
-def plot_labels(fig, ax, method, column, values, font):
+def distance_to_segment(p, a, b):
+    x, y = b[0]-a[0], b[1]-a[1]
+    length2 = x*x+y*y
+    t = 0.0 if not length2 else np.clip(((p[0]-a[0])*x+(p[1]-a[1])*y)/length2, 0, 1)
+    return np.hypot(p[0]-a[0]-t*x, p[1]-a[1]-t*y)
+
+
+def plot_labels(fig, ax, method, column, values, font, mark_radii):
     # Coordinates in points make the tested label/marker clearances independent of DPI.
     zoom = fig.dpi / 72.0
-    all_pts = ax.transData.transform(values[["x", "crps_geo"]].to_numpy()) / zoom
-    named = np.flatnonzero(values["generator"].isin(FOCAL[method, column]) & values["init_seed"].eq(0))
-    pts = all_pts[named]
-    values = values.iloc[named]
+    pts = ax.transData.transform(values[["x", "crps_geo"]].to_numpy()) / zoom
     bound = ax.get_window_extent().extents / zoom + np.array([2, 1.7, -2, -1.7])
     names = [NAMES[row.generator] + (" (seed 1)" if row.init_seed else "")
              for row in values.itertuples()]
     assert len(names) == len(set(names)) == len(pts)
     preferred = PREFERRED.get((method, column), {})
-    marks = [(x-3.0,y-2.8,x+3.0,y+2.8) for x,y in all_pts]
+    marks = [(x-r,y-r,x+r,y+r) for (x,y),r in zip(pts, mark_radii+.65)]
+    wave = np.flatnonzero(values["generator"].eq("waveform"))
+    wave_segment = pts[wave] if len(wave)==2 else None
     renderer = fig.canvas.get_renderer()
     opts, fonts = [], []
     for i, row in enumerate(values.itertuples()):
@@ -187,7 +183,9 @@ def plot_labels(fig, ax, method, column, values, font):
         fp = FontProperties(family=font, size=7.3)
         fonts.append(fp)
         tw, th, depth = renderer.get_text_width_height_descent(names[i], fp, ismath=False)
-        w, h = tw/zoom+3.1, (th+depth)/zoom+1.9
+        # Reserve the full typographic line box, not just the visible ink.
+        # The 7.3 pt text has an 8.76 pt Lato or ~8.50 pt DejaVu line box.
+        w, h = tw/zoom+3.1, max(11.4, (th+depth)/zoom+3.2)
         x,y = pts[i]
         proposals = [] if pref is None else [pref]
         for radius in (3.2, 6., 10., 15., 21., 29., 40., 55., 70.):
@@ -209,16 +207,22 @@ def plot_labels(fig, ax, method, column, values, font):
             rect = (cx-w/2, cy-h/2, cx+w/2, cy+h/2)
             if any(area_overlap(rect, obstacle) > 0 for obstacle in marks):
                 continue
-            # KernelSynth in the 2M V-information panel has space just below
-            # and to the right; keep its leader clear of the crowded upper-left.
+            if wave_segment is not None and enters(*wave_segment, rect):
+                continue
+            # The lower-right corner of this crowded panel is the clearest
+            # path from KernelSynth; leave the left margin to nearby labels.
             if method == "v-information" and column == 0 and key == "kernelsynth":
                 if cx < x + 16 or cy > y + 2:
                     continue
             end = float(np.clip(x,rect[0],rect[2])),float(np.clip(y,rect[1],rect[3]))
             distance = np.hypot(x-end[0],y-end[1])
-            over_dot = sum(enters(pts[i],end,o) for j,o in enumerate(marks) if j != named[i])
+            if any(distance_to_segment(pts[j], pts[i], end) < mark_radii[j]+.42
+                   for j in range(len(pts)) if i!=j):
+                continue
+            if wave_segment is not None and i not in wave and cross(pts[i], end, *wave_segment):
+                continue
             preference = 0.0 if pref is None else .13*np.hypot(cx-pref[0],cy-pref[1])
-            candidates.append(LabelPosition((cx,cy),rect,end,distance+preference+11*over_dot))
+            candidates.append(LabelPosition((cx,cy),rect,end,distance+preference))
         assert len(candidates) >= 6, (method,column,names[i])
         opts.append(sorted(candidates,key=lambda q:q.loss)[:65])
 
@@ -228,12 +232,10 @@ def plot_labels(fig, ax, method, column, values, font):
     rng = np.random.default_rng(461208)
 
     def paired(i,j,u,v):
-        # Avoid hiding the points and the labels; maintain short,
-        # uncrossed leaders whenever the spacing of the data permits.
-        wipe = area_overlap(u.rect,v.rect)
-        hits = enters(pts[i],u.end,v.rect)+enters(pts[j],v.end,u.rect)
+        wipe = area_overlap(u.rect,v.rect)>1e-9
+        hits = enters(pts[i],u.end,v.rect) or enters(pts[j],v.end,u.rect)
         crossed = cross(pts[i],u.end,pts[j],v.end)
-        return 1000*wipe + 75*hits + 22*crossed
+        return 2000 * (wipe or hits or crossed)
 
     best, best_score = None, np.inf
     for rep in range(26):
@@ -252,22 +254,27 @@ def plot_labels(fig, ax, method, column, values, font):
         for i in range(m):
             best[i]=min(opts[i],key=lambda q:q.loss+sum(
                 paired(i,j,q,v) for j,v in best.items() if i!=j))
-    overlap = [(names[i],names[j]) for i,j in combinations(range(m),2)
-               if area_overlap(best[i].rect,best[j].rect)>1e-9]
-    assert not overlap, (method,column,overlap)
-    for j,row in enumerate(values.itertuples()):
-        local = ax.transAxes.inverted().transform(np.asarray(best[j].center)*zoom)
+    collisions = [(names[i],names[j]) for i,j in combinations(range(m),2)
+                  if paired(i,j,best[i],best[j])]
+    assert not collisions, (method,column,collisions)
+    for i,row in enumerate(values.itertuples()):
+        to_axes = lambda xy: ax.transAxes.inverted().transform(np.asarray(xy)*zoom)
+        xy = pts[i]
+        end = np.asarray(best[i].end)
+        d = np.linalg.norm(end-xy)
         color = ORANGE if row.init_seed else INK
-        ax.annotate(
-            names[j], (row.x,row.crps_geo), xytext=local, textcoords="axes fraction",
-            ha="center",va="center",fontproperties=fonts[j],color=color,zorder=6,
-            bbox=dict(boxstyle="square,pad=.055",facecolor="white",edgecolor="none"),
-            arrowprops=dict(arrowstyle="-",color=(ORANGE if row.init_seed else LEADER),
-                            lw=.62,shrinkA=1.1,shrinkB=2.8),
-        )
-    print(method, "2M" if column == 0 else "40M", len(all_pts), "points;",
-          len(names), "direct labels, no label overlap")
-
+        if d > mark_radii[i]+.24:
+            # Paint the exact straight segment approved by the layout checks.
+            # The reserved label rectangle also provides a small gap before its text.
+            start = xy+(end-xy)*(mark_radii[i]+.15)/d
+            ax.add_line(Line2D(*np.stack([to_axes(start),to_axes(end)]).T,
+                               transform=ax.transAxes, color=ORANGE if row.init_seed else LEADER,
+                               lw=.62, zorder=3.7, solid_capstyle="butt"))
+        ax.text(*to_axes(best[i].center), names[i], transform=ax.transAxes,
+                ha="center", va="center", fontproperties=fonts[i], color=color, zorder=6,
+                bbox=dict(boxstyle="square,pad=.055", facecolor="white", edgecolor="none"))
+    print(method, "2M" if column == 0 else "40M", len(pts),
+          "named points; no label, marker or leader collisions.")
 
 def plot_row(fig, rid, method, measures, font):
     y = (.690, .403, .116)[rid]
@@ -303,9 +310,15 @@ def plot_row(fig, rid, method, measures, font):
         ax.set_axisbelow(True)
         ax.grid(axis="y", color=GRID, lw=.54)
         ax.axhline(1, color=REF, lw=.85, ls=(0, (4, 2.8)), zorder=1)
-        ax.scatter(main["x"], main["crps_geo"], s=26, color=BLUE,
+        # Keep nearby observations separate without moving their data coordinates.
+        points = ax.transData.transform(f[["x", "crps_geo"]].to_numpy())/(fig.dpi/72)
+        d = np.linalg.norm(points[:,None,:]-points[None,:,:],axis=-1)
+        np.fill_diagonal(d, np.inf)
+        radii = np.minimum(2.4, .46*d.min(axis=1))
+        primary = f["init_seed"].eq(0).to_numpy()
+        ax.scatter(main["x"], main["crps_geo"], s=4*radii[primary]**2, color=BLUE,
                    edgecolor="white", linewidth=.45, zorder=4)
-        secondary = f[~f["init_seed"].eq(0)]
+        secondary = f[~primary]
         if len(secondary):
             pair = f[f["generator"].eq("waveform")].sort_values("init_seed")
             assert budget == LONG and len(secondary) == 1 and pair["init_seed"].tolist() == [0, 1]
@@ -315,9 +328,11 @@ def plot_row(fig, rid, method, measures, font):
                 first = pair.iloc[0]
                 ax.scatter(first["x"], first["crps_geo"], s=60, facecolors="none",
                            edgecolor=ORANGE, linewidth=.9, zorder=5)
+                radii[(f["generator"].eq("waveform") & primary).to_numpy()]=4.25
             ax.scatter(secondary["x"], secondary["crps_geo"], s=31, marker="D", color="white",
                        edgecolor=ORANGE, linewidth=1.15, zorder=5)
-        plot_labels(fig, ax, method, cid, f, font)
+            radii[~primary]=4.25
+        plot_labels(fig, ax, method, cid, f, font, radii)
 
 def waveform_callout(fig, measured):
     pair = measured.loc[measured["n_windows"].eq(LONG) & measured["generator"].eq("waveform")]
