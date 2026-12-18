@@ -71,11 +71,12 @@ estimates predictive \Vinfo{} separately: the reduction in forecast log loss
 from access to history for a chosen family of predictors. The report walks
 through a CPU training run and shows how to recompute the prequential
 estimate from two saved loss files. It also checks forecast likelihoods
-against an Ornstein--Uhlenbeck reference and describes an application to
-GIFT-Eval.
+against an Ornstein--Uhlenbeck reference and describes a study that uses
+GIFT-Eval, a benchmark of observed time series, to test whether measurements
+on synthetic data can guide generator selection.
 \href{https://github.com/intsystems/episynth}{Library repository.}
 
-\section{What episynth does}\label{sec:scope}
+\section{Epiplexity in time-series experiments}\label{sec:scope}
 A forecaster can learn a repeating pattern in a noisy periodic series while
 individual noise values remain hard to predict. Finzi et al.~\cite{finzi2026}
 formalize this distinction with a two-part description: within a computation
@@ -90,7 +91,7 @@ forecasting task affects an estimate. A generator or a Python adapter
 supplies the series, and \path{WindowSpec} defines what part the predictor
 sees and what part it must forecast. The training command fits a
 Moirai forecaster~\cite{woo2024} and saves its losses and checkpoints.
-A separate evaluator scores the forecasts of a fitted model.
+A separate evaluator measures forecast accuracy on held-out series.
 
 Section~\ref{sec:sources} describes the data and forecast windows.
 Section~\ref{sec:quickstart} shows how those choices turn into a training
@@ -107,9 +108,9 @@ run and two saved loss files.
 \subsection{Generating or supplying series}
 Each built-in generator produces one univariate series of length $L$ per
 seed. The method \path{generate(seeds)} returns an $n\times L$ float32 array
-for $n$ seeds, in the order requested. Eleven generators supplied the data
-for the forecasting study in Section~\ref{sec:case}. The OU generator
-supplies a known likelihood for the check in Section~\ref{sec:validation}.
+for $n$ seeds, in the order requested. The forecasting study in
+Section~\ref{sec:case} uses built-in generators. The OU generator provides a
+known likelihood for the check in Section~\ref{sec:validation}.
 
 \begin{table}[H]
 \centering\small
@@ -416,31 +417,30 @@ Import the estimator before calling \path{build}. See the
 
 \section{Choosing synthetic generators for real forecasts}\label{sec:case}
 \emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}~\cite{episynthcpal2026},
-submitted to CPAL 2027, asks whether measurements on synthetic series can
-guide generator selection for real forecasts. With \texttt{episynth}, we trained
-separate Moirai-Small models on data from eleven generators at about
-2 or 40~million windows per model and tested them without fine-tuning on
-55~short-horizon GIFT-Eval tasks~\cite{aksu2024}. In the original comparison,
-prequential and requential estimates of epiplexity and predictive \Vinfo{}
-correlated weakly with forecast accuracy. Requential estimates in this
-comparison used only the 2~million-window teacher budget.
+submitted to CPAL 2027, tests whether measurements on synthetic series help
+choose a generator for real forecasts. With \texttt{episynth}, we trained
+Moirai-Small separately on each generator at matched window counts and
+tested the models without fine-tuning on short-horizon GIFT-Eval tasks~\cite{aksu2024}.
+In the original comparison, prequential and requential estimates of epiplexity
+and predictive \Vinfo{} correlated weakly with forecast accuracy. That
+comparison included requential estimates only at the smaller teacher budget.
 
-In an exploratory comparison at 40~million windows, selection by nearest-neighbor
-similarity to real histories available before forecasting gave a relative CRPS
-of 0.703. Choosing by forecast accuracy on other real dataset families picked
-KernelSynth in every held-out family and gave 0.639. Relative CRPS divides
-forecast error by the seasonal na\"ive baseline's error.
+At the larger training budget, choosing by forecast accuracy on other
+families of real series worked better than matching synthetic windows to
+real observations available before forecasting. This exploratory
+validation chose KernelSynth for every held-out family.
 
-The \repolink{experiments/episynth/README.md}{run archive} provides configurations and logs.
-Follow the \repolink{publications/cpal2027/README.md\#reproduce-the-figures-and-tables}{analysis instructions}
-to rebuild the comparisons from saved results.
+The \repolink{experiments/episynth/README.md}{run archive} contains the configurations and logs.
+The \repolink{publications/cpal2027/README.md\#reproduce-the-figures-and-tables}{analysis instructions}
+show how to rebuild the comparisons from saved results.
 
 \section{Conclusion}
-\texttt{episynth} uses built-in generators or your own prepared series to
-estimate epiplexity. Predictive \Vinfo{} separately measures the value of
-seeing the past. Start with the Waveform CPU example in
-Section~\ref{sec:quickstart}: it generates its own data and shows how
-to recompute the prequential estimate from two saved loss files.
+\texttt{episynth} lets researchers compare generators and training procedures
+under the same forecasting setup. Saved losses let them recompute prequential
+estimates of epiplexity and predictive \Vinfo{} without retraining, and run
+records document requential coding costs. Comparing these measurements with
+forecast accuracy on held-out real series tests whether they can guide the
+choice of training data.
 
 \phantomsection
 \addcontentsline{toc}{section}{References}
