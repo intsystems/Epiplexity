@@ -273,7 +273,7 @@ For online ridge through the origin with penalty \(5\), we checked paired paths 
 
 In a separate simulation with \(\ell=32\), \(a=0.6\) and 250,000 trials, the predicted sign-error probabilities lie within the simultaneous Bonferroni intervals at all 33 history lengths. The experiment uses an independent evaluation pair per trial; the archived analysis reproduces the excess CRPS and sign-error comparisons from the saved summaries.
 
-\section{Experimental details}\label{app:details}
+\section{Original experimental protocol}\label{app:details}
 
 \paragraph{Synthetic data.}
 The eleven generator families are summarized in Table~\ref{tab:generator-families}; \citet[Appendices A--B]{nagpal2026} describe their equations and parameter distributions. We use batch implementations of these families. Each series contains 1,024 observations. Synthetic windows have 13 to 512 history observations, with lengths sampled according to the benchmark distribution, and a horizon of 64. Short runs and the long KernelSynth run use precomputed series; the other long runs generate data during training. Short runs share their window seeds with the start of the corresponding long run. The long KernelSynth run resumed from an early checkpoint. Appendix~\ref{app:series-gallery} shows example paths.
@@ -324,7 +324,7 @@ The evaluator defaults to \(S=100\); the archived task summaries do not store th
 At each of the two budgets we fit one model per generator with access to the history and another without it. For each pair, the budget applies to each fit, and the models share initialization, training windows and fixed normalization estimated from training data. We select each predictor by minimum validation log loss among its eligible checkpoints. The conditional predictor can also select the best unconditional checkpoint, in which case the paired test gain is exactly zero; a tie favors the unconditional predictor. We retain negative test gains when the selected conditional model performs worse on the paired test set. We measure the mean log-likelihood gain from the history in nats per window on 100,000 paired test windows. This estimates predictive \(\mathcal V\)-information \citep{xu2020} for the specified forecasting family. Matching the fits controls training conditions, but unequal optimization errors can bias the loss difference in either direction. Both this estimate and requential KL come from separate fits on simulated data. We compare them with the GIFT-Eval scores of the original pretrained forecasters at the matching generator, budget and initialization.
 
 
-\section{Choosing among generators at fixed training budgets}
+\section{Generator selection in the original runs}
 \label{app:selection}
 
 \paragraph{Information measures and selection.}
@@ -400,7 +400,7 @@ Measure & Windows & Matched & Control & Difference & 95\% interval\\
 \paragraph{Distance sensitivity.}
 On a second block of held-out synthetic fragments the 40M mean within-task correlations are \(0.488\) for 5-NN and \(0.427\) for MMD. Using only 512-point histories gives \(0.473\) and \(0.456\) on the 39 tasks that have such histories. Both Wasserstein measures have mean correlations near zero in the original feature scale. One catch22 statistic summarizes distances between successive points in a delay embedding. Extreme synthetic values of this coordinate persist after scaling to the real histories. For several generators the one-coordinate \(W_1\) lower bound is close to the full feature-space distance. These checks show why the representation and distance choice should be fixed before testing on new targets.
 
-\section{Forecast changes between the 2M and 40M training runs}\label{app:results}
+\section{Forecast changes between the original 2M and 40M runs}\label{app:results}
 
 \begin{figure}[t]
 \centering
@@ -482,4 +482,29 @@ fifteen short-horizon GIFT-Eval configurations. Sampling intervals appear
 under dataset names; gaps indicate missing values.
 All panels show original values with independent vertical scales, not forecasts or scores.}
 \label{fig:series-gallery}
+\end{figure}
+
+\clearpage
+\section{Replication across initializations}\label{app:seed-replication}
+
+We trained each of eleven generators at \(1{,}999{,}872\) and \(39{,}999{,}488\) windows with initialization seeds 0, 1, and 2, starting each budget from the initial weights. Within a generator and budget, the training-window seeds and the runtime and forecast random-number seeds were fixed across initializations. We compute the batched prequential area from the raw pre-update losses and the final EMA model's mean loss on \(100{,}000\) held-out windows (Equation~\ref{eq:batched-area}). The raw-endpoint variant changes only the subtracted final loss. The final EMA model is evaluated with 100 forecast draws per prediction on 55 short-horizon GIFT-Eval tasks. We report the geometric mean CRPS ratio to seasonal na\"ive.
+
+We paired requential KL totals from separate runs by generator, teacher budget, and initialization seed and verified identical initial-weight hashes for each pair. The number of student windows ranged from \(888{,}832\) to \(1{,}201{,}152\) at 2M teacher windows and from \(8{,}865{,}792\) to \(28{,}722{,}176\) at 40M, because recovery updates only the teacher. We average scores and CRPS ratios separately across initializations for each generator, then correlate scores with negative relative CRPS. Brackets give 95\% percentile intervals from 10,000 resamples of the eleven generator-level pairs. The replication does not re-estimate predictive \(\mathcal V\)-information or the per-task selection analyses.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+Score & 2M windows & 40M windows \\
+\midrule
+Prequential area (EMA) & \(-0.064\;[-0.723,\,0.608]\) & \(-0.118\;[-0.775,\,0.773]\) \\
+Requential KL & \(-0.191\;[-0.829,\,0.627]\) & \(-0.036\;[-0.732,\,0.875]\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.94\linewidth]{figures/replication.pdf}
+\caption{\textbf{Replication across three initializations.} Each generator row shows the three runs at the indicated budget. The columns show prequential area of the EMA endpoint, requential KL at the corresponding teacher budget, and geometric mean relative CRPS on 55 real-data tasks. The dashed line marks seasonal na\"ive. Generator order follows mean 40M prequential area.}
+\label{fig:replication}
 \end{figure}
