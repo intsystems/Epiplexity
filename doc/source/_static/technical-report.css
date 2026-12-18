@@ -17,7 +17,13 @@
     display: none;
 }
 
-@media (max-width: 640px) {
+@media (min-width: 1000px) {
+    .wy-nav-content:has(.episynth-report-viewer) {
+        max-width: 74rem;
+    }
+}
+
+@media (max-width: 767px) {
     .episynth-report-viewer {
         display: none;
     }

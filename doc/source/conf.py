@@ -12,8 +12,8 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 import episynth  # noqa: E402
 
 project = "episynth"
-copyright = "2026, Epiplexity team"
-author = "Epiplexity team"
+copyright = "2026, episynth contributors"
+author = "episynth contributors"
 version = release = episynth.__version__
 root_doc = "index"
 language = "en"

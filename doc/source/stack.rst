@@ -1,8 +1,7 @@
 Development stack
 =================
 
-The package name, distribution name and import name are all ``episynth``.
-The repository name ``Epiplexity`` describes the research project.
+The repository, distribution, and Python package are named ``episynth``.
 
 .. list-table:: Libraries and responsibilities
    :header-rows: 1
@@ -49,9 +48,3 @@ External integrations
   dependencies include ``fbm`` and TimeSynth. The original-generator comparison
   uses a separate reference environment with the versions documented in
   ``src/episynth/README.md``; it is not required for the base test suite.
-
-Planned algorithms
-------------------
-
-The registry provides prequential coding, requential coding, and predictive V-information.
-A general Bayesian coding estimator remains future work.

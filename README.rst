@@ -120,7 +120,7 @@ To build it locally:
     # open doc/_build/index.html
 
 The generated API example is ``doc/_build/api/estimators.html``. See
-``doc/source/installation.rst`` for standalone hosting and GitHub Pages setup.
+``doc/source/contributing.rst`` for standalone hosting and GitHub Pages setup.
 The Pages source must be configured as **GitHub Actions**. The expected URL is
 https://intsystems.github.io/episynth/; a successful deployment is required to
 update the online site. Pull requests build documentation without publishing.

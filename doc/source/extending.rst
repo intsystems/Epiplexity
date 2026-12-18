@@ -1,13 +1,44 @@
-Extending: adding your own estimator
-====================================
+.. _extending-adding-your-own-estimator:
 
-The protocol returns method-specific JSON-compatible results. See
-:doc:`measurements` for coding decompositions, the implemented predictive-information
-result and the proposed Bayesian reference wrapper. Registering a class supplies a name; its algorithm still
-needs an implementation.
+Adapters and custom estimators
+==============================
 
-Add an epiplexity estimation algorithm in **one module** by implementing and
-registering the :class:`episynth.estimators.base.EpiplexityEstimator` protocol.
+The Python interfaces let you supply a new source of time series or add a
+measurement method that uses the existing training code.
+
+.. _using-your-own-series:
+
+Use your own series
+-------------------
+
+Supply fixed-length, univariate series as rows of a NumPy array.
+Prepare the rows first: align observation times and handle missing
+values. Split the original series or non-overlapping time blocks
+before extracting windows so training and held-out examples cannot
+share observations.
+
+The :download:`observed-series adapter <../../publications/technical_report/examples/observed_rows.py>`
+reads two separate ``.npy`` files of finite numeric rows of equal length.
+It passes those rows to the prequential estimator through the Python
+interface and checks the estimate against the saved losses. Download
+the script and run:
+
+.. code-block:: bash
+
+   python observed_rows.py --train train.npy --heldout heldout.npy --out build/observed
+
+The script requires at least one training row, two held-out rows,
+and at least 12 observations per row. It needs no benchmark dataset or
+pretrained weights. The files are prepared inputs, not an automatic
+import format for the training CLI. See the :doc:`generator API <api/generators>`
+for the Python adapter interface.
+
+Add a custom estimator
+----------------------
+
+Implement and register :class:`episynth.estimators.base.EpiplexityEstimator`.
+A run returns named, JSON-compatible results. See :doc:`measurements` for
+the fields produced by the built-in methods.
 
 Step 1. Implement the protocol
 ------------------------------
@@ -24,7 +55,7 @@ Each estimator must provide a ``name`` attribute and a ``run`` method.
 
 Arguments
 
-* ``model`` (:class:`~episynth.model.moirai.MoiraiModule`) is the observer model.
+* ``model`` (:class:`~episynth.model.moirai.MoiraiModule`) is the initialized forecaster.
 * ``generator`` (:class:`~episynth.generators.base.Generator`) supplies time series.
 * ``spec`` (:class:`~episynth.windows.WindowSpec`) defines the forecasting task shape.
 * ``config`` (:class:`~episynth.training.TrainConfig`) supplies run settings.
@@ -32,7 +63,7 @@ Arguments
 
 The method returns a JSON-compatible dictionary with algorithm-specific fields.
 The prequential estimator returns ``model_part_bits`` and ``data_part_bits``.
-The V-information estimator returns entropies and their difference in bits per window.
+Predictive V-information reports paired forecast losses and their difference in bits per window.
 The protocol returns ``Mapping[str, Any]`` to support typed result dictionaries.
 
 Step 2. Create the algorithm module
@@ -70,7 +101,7 @@ Create a file such as ``my_package/my_estimator.py``.
 Step 3. Use the estimator
 -------------------------
 
-After registration, the algorithm is available by name through the factory and CLI.
+After registration, the Python factory can select the algorithm by name.
 
 .. code-block:: python
 
@@ -91,7 +122,7 @@ Import an external plugin **in the same process** before calling the CLI.
 
     # episynth.train.main reads sys.argv, as in the shell CLI.
     import sys
-    sys.argv = ["train", "--config", "configs/kernelsynth.json", "--out", "runs/epi",
+    sys.argv = ["train", "--config", "publications/technical_report/examples/prequential.json", "--out", "runs/epi",
                 "--set", "estimator=my_estimator"]
     main()
 
@@ -99,10 +130,12 @@ To add an algorithm to ``episynth`` itself, place it in
 ``src/episynth/estimators/`` and arrange for it to be imported. Built-in estimators
 register automatically in :mod:`episynth.estimators.registry` when imported.
 
-A minimal estimator using the shared ``Trainer``
-------------------------------------------------
+.. _a-minimal-estimator-using-the-shared-trainer:
 
-Check registration as shown below.
+Check estimator registration
+----------------------------
+
+Check that the built-in estimator implements the protocol:
 
 .. code-block:: python
 

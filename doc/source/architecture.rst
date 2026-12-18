@@ -3,13 +3,11 @@
 Architecture
 ============
 
-The ``episynth`` package helps compare synthetic generators for forecast
-pretraining. A generator produces a seeded time series, and the window
-builder splits a segment into observed history and a forecast target. An
-estimator uses these windows to measure a training run. Downstream
-evaluation then scores the resulting forecaster on real series.
-See :doc:`generators` for the data sources and :doc:`measurements` for what
-each estimator measures.
+An experiment combines a source of series, a forecasting window, and a
+model. An estimator runs its own training and measurement procedure on
+those inputs. The evaluation package can then test a fitted model on
+held-out series. Start with the :doc:`quickstart` to see these pieces in a
+small run.
 
 Layers
 ------
@@ -34,61 +32,23 @@ components. Each estimator assembles the components its protocol needs.
        on a background thread.
    * - ``episynth.model.moirai``
      - Moirai 1.x port with ``MoiraiModule``, ``MoiraiConfig``, ``Mixture`` (a mixture
-       distribution with ``log_prob`` and ``sample``), and support for loading published
-       checkpoints.
+       distribution with ``log_prob`` and ``sample``), and support for loading compatible
+       Moirai 1.x checkpoints.
    * - ``episynth.training``
      - Shared ``Trainer`` for window batches, EMA weights, checkpointing, resuming runs,
        and held-out evaluation. Override ``compute_loss`` for a protocol-specific step.
    * - ``episynth.evaluation``
      - Forecasters, metrics, and the ``run`` entry point for GIFT-Eval evaluation.
    * - ``episynth.estimators``
-     - **Plugin layer** for selecting epiplexity estimators and adding custom algorithms.
+     - Registry for the two epiplexity estimators, predictive V-information, and custom methods.
 
 Estimator plugin interface
 --------------------------
 
-Every estimation algorithm implements the
-:class:`episynth.estimators.base.EpiplexityEstimator` protocol.
-
-.. code-block:: python
-
-    class EpiplexityEstimator(Protocol):
-        name: str
-        def run(
-            self, model: MoiraiModule, generator: Generator, spec: WindowSpec,
-            config: TrainConfig, out_dir: str | Path,
-        ) -> Mapping[str, Any]: ...
-
-The ``run`` method carries out training and returns a JSON-compatible dictionary.
-The prequential estimator returns ``model_part_bits`` and ``data_part_bits``.
-The V-information estimator returns predictive entropies and their difference in bits
-per window.
-
-Register algorithms by name in :mod:`episynth.estimators.registry` and instantiate them
-with the :func:`episynth.estimators.registry.build` factory.
-
-.. code-block:: python
-
-    from pathlib import Path
-    from episynth.estimators import EpiplexityEstimator, register, build
-    from episynth.generators.base import Generator
-    from episynth.model.moirai import MoiraiModule
-    from episynth.training import TrainConfig
-    from episynth.windows import WindowSpec
-
-    @register("my_estimator")
-    class MyEstimator(EpiplexityEstimator):
-        def run(
-            self, model: MoiraiModule, generator: Generator, spec: WindowSpec,
-            config: TrainConfig, out_dir: str | Path,
-        ) -> dict[str, float]:
-            ...  # Train and compute the code length.
-            return {"model_part_bits": ..., "data_part_bits": ...}
-
-    est = build("my_estimator")          # Select by name.
-    result = est.run(model, generator, spec, config, "runs/my")
-
-Users can select an algorithm by name or add a custom algorithm in a single module.
+The :class:`episynth.estimators.base.EpiplexityEstimator` protocol takes
+an initialized model, a generator, a window specification, a training
+configuration, and an output path. Its return values are specific to
+the measurement. See :doc:`extending` for a registered Python example.
 
 Built-in estimators
 -------------------
@@ -114,22 +74,12 @@ The requential estimator owns separate teacher and student optimizers so that th
 CLI
 ---
 
-The :mod:`episynth.train` CLI reads the generator, window specification,
-model, and training settings from a JSON configuration. In the following
-CPU example, ``--set`` selects Chaotic as the data source and prequential
-coding as the estimator.
+The :mod:`episynth.train` CLI reads ``data``, ``spec``, ``model``, and
+``train`` from a JSON configuration. The optional ``estimator`` field
+defaults to ``prequential``. Its constructor arguments are in
+``estimator_config``. Override a field with ``--set section.field=value``.
+Runs record the resolved configuration in ``run.json`` and the
+measurement in ``estimator_result.json``.
 
-.. code-block:: bash
-
-    python -m episynth.train \
-        --config publications/technical_report/examples/prequential.json \
-        --out build/report_demo/chaotic --set data.generator=chaotic \
-        --set estimator=prequential
-
-The ``estimator`` field selects an algorithm from the :mod:`episynth.estimators`
-registry and defaults to ``prequential``. The run writes standard ``Trainer`` artifacts
-and saves the estimate as ``estimator_result.json`` in the run directory. The equivalent
-Python call is ``build("prequential").run(model, generator, spec, config, out_dir)``.
-Pass algorithm parameters through ``estimator_config``. The V-information estimator
-writes two training branches and a shared manifest. See
-``experiments/demos/v_information.json`` for an example.
+See :doc:`quickstart` for a complete command and
+:doc:`api/training` for the configuration fields.

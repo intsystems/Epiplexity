@@ -1,12 +1,12 @@
-Choosing a synthetic generator
-==============================
+.. _choosing-a-synthetic-generator:
 
-A generator specifies which patterns a forecaster sees during pretraining.
-For example, Waveform gives the model recurring shapes, while GARCH gives it
-periods of high and low volatility. ``data.generator`` chooses the source of
-the series. ``estimator`` chooses how to measure what the forecaster can
-learn from those series. The same generator can supply windows to prequential
-coding, requential coding, and predictive V-information.
+Generators
+==========
+
+A generator produces a fixed-length, univariate series for each seed.
+Choose ``data.generator`` in a training configuration or call a generator
+class directly in Python. For a fixed configuration, a seed identifies
+the same series regardless of the other seeds in the batch.
 
 Available generators
 --------------------
@@ -48,6 +48,43 @@ of its history the model receives and how far ahead it forecasts. The same
 interface can read a saved ``Corpus`` or sample from a ``Mixture`` of sources.
 See :doc:`api/generators` for constructor options.
 
+Save and reuse generated series
+-------------------------------
+
+A ``Corpus`` stores rows from a registered generator with its settings and
+seed range. To save a small Waveform corpus:
+
+.. code-block:: bash
+
+   python -m episynth.corpus --generator waveform --first-seed 0 --n 8 --length 64 --workers 1 --out build/waveform-bank
+
+.. code-block:: python
+
+   from episynth.corpus import Corpus
+
+   rows = Corpus("build/waveform-bank").generate([0, 1])
+   print(rows.shape)  # (2, 64)
+
+A training corpus must cover every seed used by the run, including its
+held-out splits. To use prepared observations instead of generating rows,
+use the :ref:`Python adapter <using-your-own-series>`.
+
+.. _arima-mode:
+
+ARIMA coefficient modes
+-----------------------
+
+The default ``coefficient_mode="legacy"`` preserves the archived experiments:
+a root-order error rejects the candidate coefficient vectors, so that
+mode uses a small uniform fallback. Set ``coefficient_mode="corrected"``
+explicitly for new runs that should sample coefficients using the
+intended lag polynomial. The two settings generate different data.
+
+For online generation, set ``data.generator_args.coefficient_mode`` in the
+configuration. When generating a corpus, pass
+``{"coefficient_mode": "corrected"}`` as ``generator_args`` to ``generate_corpus``.
+Corpus manifests record the mode and require matching settings across parts.
+
 .. _chaotic-generator:
 
 Chaotic as a forecasting test case
@@ -73,14 +110,9 @@ From the repository root, run the prequential CPU example on Chaotic:
 
    python -m episynth.train --config publications/technical_report/examples/prequential.json --set data.generator=chaotic --out build/report_demo/chaotic
 
-The same override works with the requential and V-information examples
-in :doc:`measurements`. In the archived 40M-window runs, Chaotic had a
-context gain of 402.41 bits per window and a real-data CRPS ratio of 1.285
-relative to the seasonal naïve baseline (lower is better). ETS had a
-similar gain of 403.02 bits per window and a lower CRPS ratio of 0.717.
-The source-level gain measures how much the past helps on each generator.
-The CRPS ratio measures how well the original pretrained forecaster
-transfers to real series.
+The generator choice is independent of the measurement. See
+:doc:`measurements` for the prequential and requential estimates of
+epiplexity and predictive V-information.
 
 Numerical checks for Chaotic
 ----------------------------

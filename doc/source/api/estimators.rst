@@ -4,7 +4,8 @@ Estimators
 .. automodule:: episynth.estimators
 
 ``episynth.estimators`` exports ``EpiplexityEstimator``, ``register``, ``build``, and ``available``.
-The registry provides prequential coding, requential coding, and predictive V-information.
+The registry provides prequential and requential estimates of epiplexity,
+as well as the separate predictive V-information measurement.
 
 See :doc:`../measurements` for their input and output contracts and the OU Bayesian reference.
 

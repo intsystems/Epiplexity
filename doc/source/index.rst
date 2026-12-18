@@ -1,53 +1,81 @@
 episynth
 ========
 
-The practical goal is to train a time-series foundation model on high-quality
-synthetic data and select productive data generators. A generator is productive
-when its pretraining data improve forecasting on real datasets under a fixed
-training-data budget. ``episynth`` compares generators through controlled training
-and GIFT-Eval evaluation, and tests epiplexity-based measurements as selection
-signals. The current experiments use a small Moirai model. The project repository is
-`intsystems/episynth <https://github.com/intsystems/episynth>`_. Read the
-:doc:`technical-report` for the library interfaces, measurement methods,
-and worked examples.
+``episynth`` is a Python library for generating synthetic time series,
+training probabilistic forecasters, and estimating epiplexity from training
+runs. You can also supply your own fixed-length, univariate series through a
+Python adapter.
 
-Generate two series on CPU
---------------------------
+Try it on CPU
+-------------
+
+Install from GitHub in your Python environment:
 
 .. code-block:: bash
 
    python -m pip install git+https://github.com/intsystems/episynth.git
-   python -c "from episynth.generators import Chaotic; print(Chaotic(length=64).generate([0, 1]).shape)"
 
-The result is ``(2, 64)``, one row of 64 observations per seed.
-See :doc:`installation` for development and test commands.
+Generate two series, one per seed:
+
+.. code-block:: python
+
+   from episynth.generators import Waveform
+
+   series = Waveform(length=64).generate([0, 1])
+   print(series.shape)  # (2, 64)
+
+This example needs no GPU, pretrained model, or dataset download. For Python
+and environment setup, see :doc:`installation`.
+
+Choose your next step
+---------------------
+
+* :doc:`quickstart` trains a small CPU forecaster and recomputes its prequential
+  estimate of epiplexity from saved losses.
+* :doc:`generators` lists built-in generators, explains how to save a corpus,
+  and points to the adapter for your own series.
+* :doc:`measurements` explains what prequential coding, requential coding,
+  and predictive V-information each measure.
+* :doc:`demo` includes a CPU notebook and a worked example using prepared
+  observations.
 
 .. toctree::
-   :maxdepth: 2
+   :hidden:
+   :maxdepth: 1
    :caption: Getting started
 
-   info
    installation
-   demo
-   technical-report
+   quickstart
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Design and experiments
+   :hidden:
+   :maxdepth: 1
+   :caption: Guides
 
-   architecture
    generators
    measurements
-   stack
-   extending
-   experiments
+   demo
 
 .. toctree::
+   :hidden:
    :maxdepth: 2
    :caption: Reference
 
    api
 
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+   :caption: Project
+
+   info
+   technical-report
+   experiments
+
+.. toctree::
+   :hidden:
+   :maxdepth: 2
+   :caption: Development
+
+   extending
+   contributing

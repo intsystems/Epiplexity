@@ -1,63 +1,61 @@
-Measurement methods and library contracts
-=========================================
+.. _measurement-methods-and-library-contracts:
 
-The practical goal is to select synthetic-data generators that improve forecasting
-on real datasets under a fixed training-data budget. The measurement
-methods below support the investigation of generator-selection signals.
+Measurements
+============
 
-The library implements synthetic generators, including :ref:`Chaotic
-<chaotic-generator>`. It implements three estimation algorithms, **prequential
-coding**, **requential coding**, and **predictive V-information**. The archived
-comparisons pair these measurements with the original forecasters' CRPS at
-matched training budgets. The library also provides a Bayesian predictive
-log-loss reference for the OU generator.
+Prequential and requential coding give two estimates of epiplexity for
+a specified learning procedure. Predictive V-information is a separate
+measurement: it estimates how much access to the history improves a forecast
+for a chosen model family. The same interfaces accept built-in generators or
+:ref:`prepared observations supplied by a Python adapter <using-your-own-series>`.
 
-Method status
--------------
+.. _method-status:
 
-.. list-table:: Implemented estimators and reference
+Choose a measurement
+--------------------
+
+.. list-table::
    :header-rows: 1
-   :widths: 22 27 28 23
+   :widths: 30 70
 
    * - Method
-     - Question answered
-     - Current entry point
-     - Readiness
-   * - Prequential coding
-     - How expensive was predicting the training sequence while learning it?
-     - ``build("prequential").run(...)``;
-       ``PrequentialEstimator.from_run_dir(...)``
-     - Implemented estimator
-   * - Requential coding
-     - How expensive is reconstructing a student's learned predictive behavior?
-     - ``build("requential").run(...)``
-     - Direct estimate and finite ORC codec
-   * - Predictive V-information
-     - How much does context improve prediction for a specified model family?
-     - ``build("v_information").run(...)``;
-       ``VInformationEstimator.from_run_dir(...)``
-     - Implemented estimator
-   * - Bayesian predictive log-loss
-     - What loss is achievable under the known OU prior and forecast factorization?
-     - ``checks.ou_bayes.exact_window_nll`` and
-       ``pointwise_window_nll``
-     - Implemented reference; common public wrapper proposed
+     - What it compares
+   * - :ref:`prequential-coding-and-its-structural-proxy`
+     - The losses while training and the loss rate of the final predictor.
+   * - :ref:`requential-coding`
+     - Teacher and student predictions on futures sampled from the teacher.
+   * - :ref:`predictive-v-information`
+     - Held-out forecast losses with and without access to the history.
 
-``estimators.available()`` lists the three registered estimators.
-The OU reference is available in ``episynth.checks.ou_bayes``.
+Choose ``prequential``, ``requential``, or ``v_information`` in the
+``estimator`` configuration field, or pass the name to
+``episynth.estimators.build()`` in Python. If you are new to the library,
+the :doc:`quickstart` runs the prequential method and reads the saved losses.
 
-1. Prequential coding and its structural proxy
-----------------------------------------------
+For known OU dynamics, the :ref:`ou-likelihood-reference` provides a
+reference forecast loss for numerical checks. It is not a general
+Bayesian epiplexity estimator. Forecast accuracy on new series is evaluated
+separately from these measurements; see :doc:`experiments` for an example.
 
-**Inputs.** An initial model, an ordered seeded task stream, ``WindowSpec``,
+.. note::
+
+   Match the forecast windows, model, and training settings when
+   comparing generators.
+
+.. _prequential-coding-and-its-structural-proxy:
+
+Prequential estimate of epiplexity
+----------------------------------
+
+**Inputs.** An initial model, an ordered sequence of forecast windows, ``WindowSpec``,
 ``TrainConfig``, and an output directory. The recomputation interface takes a
 completed run directory instead.
 
 **Computation.** The model assigns a density to each future target before the
 update on its batch. ``Trainer`` saves these losses in ``window_loss.f32``.
 The final raw or EMA model is evaluated on separate held-out seeds. Summing
-pre-update losses produces the prequential log-loss; subtracting the endpoint
-cost produces the signed structural proxy used in this project.
+pre-update losses produces the prequential log loss. Subtracting the final predictor's
+loss rate times the training-window count gives the prequential estimate.
 
 For per-window losses in nats, the returned fields are
 
@@ -69,8 +67,8 @@ For per-window losses in nats, the returned fields are
 
 **Outputs and units.** ``total_bits=L``, ``data_part_bits=H``,
 ``model_part_bits=S``, and ``n_windows=N``. The current return type is
-``dict[str, float]``. ``model_part_bits`` is a signed proxy depending on the
-observer, optimizer, data order, budget and floor variant. Continuous density
+``dict[str, float]``. ``model_part_bits`` can be negative and depends on the
+model, optimizer, training order, budget, and final weights. Continuous density
 losses can be negative. An encoded file additionally needs a defined
 quantization and codec; this interface returns measurements and run artifacts.
 
@@ -82,7 +80,7 @@ saved artifacts and computes a dictionary:
 
    from episynth.estimators.prequential import PrequentialEstimator
 
-   result = PrequentialEstimator(variant="ema").from_run_dir("runs/example")
+   result = PrequentialEstimator(variant="ema").from_run_dir("build/waveform-cpu")
    print(result["model_part_bits"], result["data_part_bits"])
 
 The directory must contain ``window_loss.f32`` and ``heldout_ema_1.f32`` (or
@@ -98,32 +96,34 @@ cannot be verified without metadata.
 held-out losses are available. Tests: ``test_estimators.py`` and
 ``test_analysis.py``.
 
-2. Requential coding
---------------------
+.. _requential-coding:
 
-The method compresses a student's training trajectory through teacher-selected
-proposals regenerated from shared randomness. The reference is
+Requential coding
+-----------------
+
+The teacher trains on windows from the data source. The student learns from teacher-sampled forecasts. See
 `Qiu et al. (2026) <https://arxiv.org/abs/2607.11883>`_.
 
-**CPU example.** The example uses a one-layer Moirai with a Student-t head, four-point horizons, and a budget of 32 real waveform windows.
-Export ``RUN_ROOT`` as the path to your experiment storage directory.
+**CPU example.** From a repository checkout, train a one-layer Moirai
+on Waveform windows with a four-point forecast horizon.
 
 .. code-block:: bash
 
+   export RUN_ROOT=build/requential-demo
    python -m episynth.train --config experiments/demos/requential.json --out "$RUN_ROOT/req"
    python -m episynth.train --config experiments/demos/requential.json --out "$RUN_ROOT/orc" \
        --set estimator_config.mode=orc --set estimator_config.candidates=5 \
        --set 'estimator_config.projection_steps=[2]' --set estimator_config.sampling_seed=1
 
-**Training and splits.** The teacher trains on real windows. The student trains on EMA-teacher samples conditional on public contexts, with the source horizon erased.
+**Training and splits.** The teacher trains on windows from the data source. The student sees futures sampled from the teacher's EMA forecast, conditional on public histories.
 Use continuous heads. A pure log-normal mixture requires a shared lower endpoint and observed targets above it.
 The example reserves seeds [0, 32) for real training, [32, 64) for public contexts, [64, 72) for projection validation, and [72, 80) for final evaluation.
 Set ``public_first_seed``, ``validation_first_seed``, and ``validation_windows`` in the estimator configuration to place these splits in an existing corpus.
 For a prequential comparison, share the exact initial weights, training seeds, batch size, and final held-out split.
-Teacher-only recovery consumes the same real budget and sends zero messages.
+Teacher-only recovery consumes training windows and sends zero messages.
 The result records the validation loss before projection, the final recovery loss, the number of recovery windows, and whether the teacher recovered within budget.
 
-**Estimated length.** Each observed horizon is one message.
+**Estimated length.** Each coded forecast target is one message.
 ``estimated_kl_bits`` sums signed Monte Carlo log likelihood ratios over the coded windows and can be negative on a short run.
 Independent teacher draws (``mc_repeats`` per message) estimate each message KL for the nonlinear overhead.
 The plug-in uses the nonnegative part of that mean as :math:`D` and sums :math:`D+2\log_2(1+D)+5.21` in ``plugin_expected_length_bound_bits``.
@@ -183,16 +183,16 @@ After the two CLI runs above, run this from the same directory to decode the ORC
    assert all(torch.equal(v, saved["model"][k]) for k, v in raw.state_dict().items())
    assert all(torch.equal(a, b) for a, b in zip(ema.parameters(), saved["ema"], strict=True))
 
-The decoder needs the exact initial state, public source and seeds, and shared student update settings on the same deterministic runtime.
-Corpus-backed contexts require the corresponding corpus.
+Replay needs the same initial state, public source (including any corpus), seeds, and deterministic student update settings.
 ``realized_message_bits`` counts only the meaningful payload bits. The byte padding, message count, bit-length framing, and shared setup are excluded.
 ``estimator_result.json`` records the split identities, generator settings, KL trajectory, projection events, and final EMA held-out NLLs in nats per window.
-Each run stores ``student.pt``, its report, and any index stream in a separate subdirectory.
+Each run stores ``student.pt``, a report, and any index stream in a separate subdirectory. Use a fresh output directory for a new configuration.
 The evaluation CLI accepts this checkpoint with either ``--weights raw`` or ``--weights ema``.
-The top-level report points to these artifacts so later runs can reuse the output directory while earlier streams remain replayable.
 
-3. Predictive V-information
----------------------------
+.. _predictive-v-information:
+
+Predictive V-information
+------------------------
 
 The quantity measures the reduction in optimal predictive log-loss when context
 is available to a constrained predictive family; see
@@ -270,8 +270,11 @@ Tests in ``test_v_information.py`` cover Gaussian analytical information,
 independence, null-input invariance, train-only normalization, validation-only
 selection, split coverage/isolation, interruption recovery and both CLIs.
 
-Bayesian predictive log-loss by OU quadrature
----------------------------------------------
+.. _bayesian-predictive-log-loss-by-ou-quadrature:
+.. _ou-likelihood-reference:
+
+OU likelihood reference
+-----------------------
 
 **Inputs.** A CPU ``WindowBatch`` from the OU prior, its ``WindowSpec``, and
 quadrature nodes from ``phi_nodes(n_nodes)``. The node count controls numerical
@@ -311,34 +314,18 @@ additionally loads raw/EMA checkpoints and prints losses and gaps; it requires
 an OU training run. A wrapper in a common measurement API remains proposed.
 There are no archived OU transfer runs in the report's 23-run comparison.
 
-Shared infrastructure and release contract
-------------------------------------------
+.. _shared-infrastructure-and-release-contract:
 
-Task generation converts a prior and seeds into masked forecasting examples.
-``Trainer`` fits density models and writes the pre-update trajectory.
-GIFT-Eval scoring measures forecast quality; Spearman/bootstrap analysis
-compares generator-level rankings. These procedures support the measurement
-methods above and remain useful independent library operations.
+Comparing runs
+--------------
 
-For a future common measurement API, each result should declare its method,
-quantity definition, units and normalization, predictive family/prior, data
-split and seed identifiers, compute/optimization budget, and artifact paths.
-The estimator protocol accepts method-specific JSON-compatible results. Existing
-prequential fields remain unchanged; V-information has the result contract above.
-A unified schema for the estimators and a wrapper for the OU reference
-remain proposals.
+Hold the source, seed splits, forecast windows, model initialization,
+training budget, and scoring settings fixed except for the factor you
+want to compare. Report the units and whether uncertainty comes from
+held-out examples or from independent training runs.
 
-A released method should have an executable example and a check against its
-mathematical definition. For prequential this includes the sum/decomposition
-identity; for requential, seeded regeneration and separately labeled code
-costs; for V-information, paired held-out scoring; for the OU reference,
-the single-node Gaussian case and quadrature convergence.
-
-The `technical report <https://github.com/intsystems/episynth/blob/main/publications/technical_report/main.pdf>`_
-contains a comparison of the methods and executable examples. The
-`earlier research article <https://github.com/intsystems/episynth/blob/main/publications/article/main.pdf>`_
-reports the original transfer experiments. The
-`CPAL 2027 manuscript <https://github.com/intsystems/episynth/blob/main/publications/cpal2027/main.pdf>`_
-examines when learned structure improves forecasts of new series.
-See :doc:`api/estimators` for the current
-estimator API and :doc:`extending` for registration mechanics.
+The three implemented measurements return different fields and units.
+A shared result schema and a general Bayesian coding estimator are
+planned, not provided by the current library. See :doc:`api/estimators`
+for the implemented interfaces, and the :doc:`technical-report` for
+reproduction checks and complete examples.

@@ -1,19 +1,42 @@
-CPU demonstration and generated API
-===================================
+.. _cpu-demonstration-and-generated-api:
 
-The notebook runs three implemented estimators on a one-layer waveform model with 64 training windows.
-Prequential coding decomposes the training loss, predictive V-information measures the context gain in bits per window, and requential coding transmits a student’s update choices as indices.
-The embedded figures compare the archived measurements against downstream CRPS.
+Examples
+========
 
-:download:`Download the notebook <../../experiments/demos/demo_estimators.ipynb>`
-or open ``experiments/demos/demo_estimators.ipynb`` from the repository root:
+Choose an example by the experiment you want to run:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Example
+     - What you get
+   * - :doc:`CPU quickstart <quickstart>`
+     - A prequential estimate from a Waveform training run, recomputed from
+       two saved loss files.
+   * - :ref:`The CPU notebook <cpu-notebook>`
+     - Side-by-side examples of prequential coding, predictive V-information,
+       and a requential run whose encoded student can be replayed.
+   * - :ref:`Your own prepared observations <using-your-own-series>`
+     - A prequential estimate from separate training and held-out arrays.
+   * - :doc:`Research study <experiments>`
+     - The archived synthetic pretraining comparison on real forecasts,
+       with links to the saved analyses.
+
+.. _cpu-notebook:
+
+CPU notebook
+------------
+
+:download:`Download the notebook <../../experiments/demos/demo_estimators.ipynb>`.
+The notebook includes figures from the archived comparison. From a
+repository checkout with the development dependencies installed
+(see :doc:`contributing`), open it with:
 
 .. code-block:: bash
 
-   uv sync --locked --extra dev
    uv run --no-sync jupyter lab experiments/demos/demo_estimators.ipynb
 
-To execute all cells without a UI, starting from the repository root:
+For a non-interactive run from the repository root:
 
 .. code-block:: bash
 
@@ -23,19 +46,16 @@ To execute all cells without a UI, starting from the repository root:
      --output demo_estimators.executed.ipynb --output-dir /tmp/episynth-demo \
      experiments/demos/demo_estimators.ipynb
 
-The executed copy is saved outside the source tree. Run artifacts are written
-under the notebook's ``runs/`` directory (ignored by Git). Remove that demo run
-directory if you want to retrain from scratch; an existing run resumes.
+The executed copy goes in ``/tmp/episynth-demo``. The notebook writes the
+small runs under its ``runs/`` directory. For a fresh fit, move the previous
+demo run directories aside before opening the notebook again.
 
-Automatically generated documentation
---------------------------------------
+.. _automatically-generated-documentation:
 
-Open :doc:`api/estimators` to show the automatically generated documentation for
-:class:`~episynth.estimators.prequential.PrequentialEstimator`, including
-:meth:`~episynth.estimators.prequential.PrequentialEstimator.run` and
-:meth:`~episynth.estimators.prequential.PrequentialEstimator.from_run_dir`.
-The parameter and return descriptions come from docstrings, and type information
-comes from annotations in the source. The class has a source-code link.
+Python interfaces
+-----------------
 
-Use ``available()`` to list the registered names and ``build("prequential")`` to construct the estimator used in this notebook.
-For separate CPU runs and the output units of each estimator, see :doc:`measurements`.
+See the :doc:`estimator API <api/estimators>` for keyword arguments and
+return values. In Python, ``episynth.estimators.available()`` lists the
+registered names, and ``build("prequential")`` constructs the default
+prequential estimator.

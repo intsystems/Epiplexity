@@ -1,19 +1,19 @@
-Public API
-==========
+.. _public-api:
 
-These pages are generated from the implementation's docstrings and annotations by
-``sphinx.ext.autodoc``. Parameters, return values and exceptions use Google-style
-sections rendered by ``sphinx.ext.napoleon``. Class pages include public methods
-and constructor documentation. Private helpers (names starting with ``_``) are internal.
+API reference
+=============
 
-The Python package and GitHub repository are both named ``episynth``.
-Use the registries exported by ``episynth.generators`` and ``episynth.estimators``
-for normal experiments; the implementation modules below give the full contracts.
+Use the generator classes to create series, ``WindowSpec`` to specify
+a forecasting task, and ``episynth.estimators.build(name)`` to choose a
+measurement. The pages below document public classes, functions, and
+configuration fields. Private helpers whose names start with an
+underscore are internal, except the adapter hook described in
+:ref:`using-your-own-series`.
 
 .. automodule:: episynth
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
 
    api/generators
    api/windows
