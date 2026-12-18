@@ -1,12 +1,13 @@
 # episynth: A Python Library for Epiplexity Estimation and Synthetic Time Series Generation
 
-[Read the report](main.pdf) · [LaTeX source](main.tex) · [Library documentation](../../doc/source/index.rst) · [Forecasting study](../cpal2027/README.md)
+[Read the report](main.pdf) · [LaTeX source](main.tex) · [Library repository](https://github.com/intsystems/episynth) · [Repository documentation](../../doc/source/index.rst)
 
-**episynth** generates synthetic series and runs coding-based estimates of
-epiplexity on univariate forecasting tasks. It also estimates predictive
-V-information, the gain in predictive log loss from access to history. The
-report documents the source and window interfaces, an end-to-end CPU example,
-the estimator outputs, and checks against a known likelihood.
+**episynth** generates synthetic time series and implements prequential and
+requential estimates of epiplexity. A Python adapter lets you supply your own
+univariate series of equal length. The report walks through a CPU training
+run and shows how to recompute its estimate from two saved loss files.
+Predictive V-information is reported separately: it measures the gain in
+forecast log loss from access to history for a chosen family of predictors.
 
 ## Start with the CPU example
 
@@ -83,7 +84,7 @@ and `MOIRAI_SMALL_DIR` set to a directory containing the
 | Prequential replay | `window_loss.f32` and the final `heldout_ema_1.f32` (or its raw counterpart), plus metadata for checking counts |
 | Predictive V-information replay | `v_information.json` and paired `test_unconditional.f32` and `test_conditional.f32` |
 | Requential direct audit | Per-step costs and aggregate fields in `estimator_result.json`; these are estimates rather than payload bits |
-| ORC decoder replay | `indices.bin` and the shared inputs, seeds and settings described in the [measurement guide](../../doc/source/measurements.rst) |
+| ORC decoder replay | `indices.bin` and the shared inputs, seeds and settings described in the [ORC decoding example](../../doc/source/measurements.rst#L154-L191) |
 | Published values and checks | [example results](data/example_results.json), [recorded test results](data/test_results.json), and [pytest output](data/pytest_output.txt) |
 
 [gift]: https://huggingface.co/datasets/Salesforce/GiftEval
@@ -103,8 +104,8 @@ python publications/technical_report/examples/observed_rows.py \
 ~~~
 
 The script makes one seeded training or held-out forecast window per row,
-predicts four points from eight, and checks that the saved losses recover
-the prequential estimate. It records the two input hashes. The script cannot
+predicts four points from eight, and recomputes the prequential estimate
+from the saved losses. It records the two input hashes. The script cannot
 verify that differently named files were split from disjoint raw data; the
 caller supplies that split and handles missing data and time alignment.
 
@@ -128,8 +129,10 @@ The evaluator writes one configuration row to `build/eval-m4-hourly/summary.csv`
 The checkpoint accepts eight-point patches and at most 16 tokens. This
 command uses four context tokens and at most eight forecast tokens, enough
 for M4 hourly's 48-point forecast horizon. The optional evaluation command
-is separate from estimating epiplexity on the series used to train the model.
-The [forecasting study](../cpal2027/README.md) gives the larger experiment.
+scores a fitted model on real series; it does not estimate epiplexity on
+the benchmark data. The manuscript [Can Epiplexity Guide Synthetic Data
+Selection for Time Series Forecasting?](../cpal2027/main.pdf), submitted to
+CPAL 2027, reports the larger forecasting experiment.
 
 ## Build the report PDF
 

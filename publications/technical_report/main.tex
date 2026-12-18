@@ -48,6 +48,7 @@
 \newcommand{\repolink}[2]{\href{https://github.com/intsystems/episynth/blob/main/#1}{#2}}
 \newcommand{\testlink}[2]{\repolink{tests/episynth/test_#1.py}{#2}}
 \input{data/check_summary.tex}
+\DeclareRobustCommand{\Vinfo}{\texorpdfstring{\ensuremath{\mathcal{V}}}{V}-information}
 
 \begin{document}
 \thispagestyle{plain}
@@ -64,38 +65,36 @@ Danila Chernousov, Mark Ikonnikov, Daniil Kazachkov, Alexey Kravatskiy\\
 
 \textbf{Abstract.}
 \texttt{episynth} generates synthetic time series and implements prequential
-and requential estimates of epiplexity for univariate forecasting tasks.
-It provides seeded generators, stored corpora of generated series, and a
-Python interface for supplying fixed-length series from other sources.
-It also estimates predictive $\mathcal V$-information: the reduction in
-forecast log loss from access to past observations for a specified predictor
-family. We demonstrate a CPU training run, recover its estimate from saved
-losses, and check predictive likelihoods against an Ornstein--Uhlenbeck
-reference. An evaluation on GIFT-Eval illustrates how to assess the resulting
-forecasts on observed series.
-\href{https://github.com/intsystems/episynth}{Project repository.}
+and requential estimates of epiplexity. You can also supply your own
+univariate series of equal length through a Python adapter. \texttt{episynth}
+estimates predictive \Vinfo{} separately: the reduction in forecast log loss
+from access to history for a chosen family of predictors. The report walks
+through a CPU training run and shows how to recompute the prequential
+estimate from two saved loss files. It also checks forecast likelihoods
+against an Ornstein--Uhlenbeck reference and describes an application to
+GIFT-Eval.
+\href{https://github.com/intsystems/episynth}{Library repository.}
 
-\section{Library scope and interfaces}\label{sec:scope}
-In a noisy periodic series, a predictor can learn the repeating pattern, while
+\section{What episynth does}\label{sec:scope}
+A forecaster can learn a repeating pattern in a noisy periodic series while
 individual noise values remain hard to predict. Finzi et al.~\cite{finzi2026}
-formalize this distinction using a two-part description: within a computation
+formalize this distinction with a two-part description: within a computation
 budget, find the shortest combined description of the predictive program and
-the data encoded with it at a fixed precision. Epiplexity is the length of
-the program in that optimal description. \texttt{episynth} runs specified
-learning procedures and records quantities that approximate this description
-cost. The resulting estimates depend on how the predictor is trained.
+the data encoded with it at a fixed precision. Epiplexity is the length of the
+program in that description. Estimates from a particular run depend on how
+the predictor is trained.
 
-A source provides individual series; \path{WindowSpec} defines the history the
-predictor sees and the future it must forecast. The training interface runs a
-Moirai forecaster~\cite{woo2024} and saves loss records and checkpoints. Methods
-can be selected in the training configuration or through the Python estimator
-registry. The forecast evaluator is separate: it scores a fitted model on
-held-out data.
+Use \texttt{episynth} to generate test data, compare learning procedures
+with the same predictor and window settings, or examine how changing the
+forecasting task affects an estimate. A generator or a Python adapter
+supplies the series, and \path{WindowSpec} defines what part the predictor
+sees and what part it must forecast. The training command fits a
+Moirai forecaster~\cite{woo2024} and saves its losses and checkpoints.
+A separate evaluator scores the forecasts of a fitted model.
 
-Use the library to generate test data, compare learning procedures under
-matched settings, or check how a change in the forecasting task affects an
-estimate. Section~\ref{sec:sources} specifies the data interface and
-Section~\ref{sec:measurement} describes what each method returns.
+Section~\ref{sec:sources} describes the data and forecast windows.
+Section~\ref{sec:quickstart} shows how those choices turn into a training
+run and two saved loss files.
 
 \begingroup
 \small
@@ -104,60 +103,13 @@ Section~\ref{sec:measurement} describes what each method returns.
 \endgroup
 
 \clearpage
-\section{CPU example: from series to estimate}\label{sec:quickstart}
-Install from a checkout of \repolink{pyproject.toml}{the project} using Python
-3.10 or later. The small examples use CPU and require neither benchmark data
-nor pretrained model weights. To generate two series of length 64:
-\begin{lstlisting}[language=Python]
-from episynth.generators import Waveform
-
-series = Waveform(length=64).generate([0, 1])
-assert series.shape == (2, 64)
-\end{lstlisting}
-
-The runnable configuration trains a one-layer Moirai on 256 Waveform windows
-in batches of eight. Each window has 16 or 32 observations followed by a
-16-point target. To start a fresh run from the repository root, use a new output
-directory:
-\begin{lstlisting}
-python -m episynth.train \
-    --config publications/technical_report/examples/prequential.json \
-    --out build/waveform-cpu
-\end{lstlisting}
-The command scores each target before using it for training. A separate set of
-128 Waveform windows supplies the final reference loss, evaluated with
-exponential moving average (EMA) weights. Recover the prequential excess from
-the resulting loss files without training again:
-\begin{lstlisting}[language=Python]
-from episynth.estimators.prequential import PrequentialEstimator
-
-scores = PrequentialEstimator(variant="ema").from_run_dir(
-    "build/waveform-cpu"
-)
-print(scores["model_part_bits"])
-\end{lstlisting}
-The recorded CPU run yielded 1,484.53 bits in all, or 5.80 bits per training
-window, for this excess. Figure~\ref{fig:quickstart} shows how it was formed;
-the result depends on the configuration and runtime.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{figures/waveform_quickstart.pdf}
-\caption{The Waveform CPU example. Above: the first training series before
-dequantization, with the history and target selected for forecasting. Below:
-the 32 pre-update batch means from \texttt{window\_loss.f32}, compared with the
-mean reference loss in \texttt{heldout\_ema\_1.f32}. Batches on either side of the
-reference add or subtract from the excess.}
-\label{fig:quickstart}
-\end{figure}
-
-\clearpage
-\section{Series sources and forecast windows}\label{sec:sources}
-\subsection{Generators, stored corpora, and custom sources}
-A built-in generator produces one univariate series of fixed length $L$ for each
-seed. The public method \path{generate(seeds)} returns an $n\times L$ float32
-array and preserves seed order. Eleven generators were used in the forecasting
-study; a separate OU generator supplies a known likelihood for numerical checks.
+\section{Series and forecast windows}\label{sec:sources}
+\subsection{Generating or supplying series}
+Each built-in generator produces one univariate series of length $L$ per
+seed. The method \path{generate(seeds)} returns an $n\times L$ float32 array
+for $n$ seeds, in the order requested. Eleven generators supplied the data
+for the forecasting study in Section~\ref{sec:case}. The OU generator
+supplies a known likelihood for the check in Section~\ref{sec:validation}.
 
 \begin{table}[H]
 \centering\small
@@ -177,20 +129,22 @@ Gaussian-process draws, piecewise signals, and scalar Lorenz or Mackey--Glass tr
 \end{tabularx}
 \end{table}
 
-\path{Corpus} serves series saved in the default generation mode from
-\path{series.npy} and \path{manifest.json}. Its shards must agree on the generator,
-constructor settings, and series length, and cover disjoint seed ranges.
-\path{Mixture} interleaves seed indices across equal-length sources. Select
-either through the \path{data} section of the training configuration.
-\repolink{doc/source/generators.rst}{Generator catalog.}
+Generate the series during training, or save them for reuse. \path{Corpus}
+reads \path{series.npy} with its \path{manifest.json}; if a corpus is split
+across directories, each part must use the same generator, settings and
+series length, with non-overlapping seed ranges. \path{Mixture} takes turns drawing
+from configured generators of the same length for consecutive seeds.
+The \repolink{doc/source/generators.rst}{generator catalog and configuration examples}
+list the supported options.
 
-Existing observations can be prepared as fixed-length rows and supplied
-through the Python \path{Generator} interface
-(Section~\ref{sec:extensions}). File parsing, missing values, time alignment
-and split construction belong to that adapter. The corpus command caches a
-registered generator; it does not import arbitrary datasets.
+For your own data, provide one series per row, all with the same length,
+through a Python adapter. Prepare the rows before passing them to
+\texttt{episynth}: align observation times and handle missing values as
+needed. \path{Corpus} only stores output from registered generators.
+Section~\ref{sec:validation} describes the check on observed data, and
+Section~\ref{sec:extensions} shows how to add an adapter.
 
-\subsection{Matching forecast tasks across sources}
+\subsection{Choosing the history and forecast horizon}
 Given a series $x_{1:L}$, the window sampler picks a context length $c$ and
 start $r$ from its seeded rule. It uses
 \[
@@ -207,12 +161,63 @@ For observations, split by original series or non-overlapping time blocks
 before making windows: different seed labels alone do not prevent overlap
 in the underlying data.
 
+In the Waveform run on the next page, a seed specifies a 64-point series.
+The window uses 16 or 32 history points and a 16-point forecast horizon.
+
 \clearpage
-\section{Epiplexity estimates and predictive V-information}\label{sec:measurement}
-The three measurements use forecast densities but compare different
-quantities. The shipped CPU configurations are independent examples with
-the window counts and horizons listed below. Their numerical values
-illustrate the output fields, not a matched comparison.
+\section{A CPU training run on Waveform}\label{sec:quickstart}
+Follow the \repolink{doc/source/installation.rst}{installation instructions for episynth}
+to install from a checkout. This run uses CPU, generates its own data, and
+starts without pretrained weights. To generate two series of length 64:
+\begin{lstlisting}[language=Python]
+from episynth.generators import Waveform
+
+series = Waveform(length=64).generate([0, 1])
+assert series.shape == (2, 64)
+\end{lstlisting}
+
+The example configuration uses the same generator to train a one-layer
+Moirai on 256 windows in batches of eight. From the repository root, give
+the run a new output directory:
+\begin{lstlisting}
+python -m episynth.train \
+    --config publications/technical_report/examples/prequential.json \
+    --out build/waveform-cpu
+\end{lstlisting}
+For each training batch, \texttt{episynth} records the forecast loss before
+updating the model. At the end, it scores the exponential moving average
+(EMA) weights on 128 separate Waveform windows. The prequential estimate
+compares the two sets of losses, which the command saves in separate files.
+The Python call below recomputes the estimate without training again:
+\begin{lstlisting}[language=Python]
+from episynth.estimators.prequential import PrequentialEstimator
+
+scores = PrequentialEstimator(variant="ema").from_run_dir(
+    "build/waveform-cpu"
+)
+print(scores["model_part_bits"])
+\end{lstlisting}
+In the recorded CPU run, the prequential excess was 1,484.53 bits in all,
+or 5.80 bits per training window. Figure~\ref{fig:quickstart} shows the
+pre-update losses and the final held-out mean. Section~\ref{sec:measurement}
+defines the calculation and explains what the other measurements report.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{figures/waveform_quickstart.pdf}
+\caption{The Waveform CPU example. Above: the first training series before
+dequantization, with the history and target selected for forecasting. Below:
+the 32 pre-update batch means from \texttt{window\_loss.f32}, compared with the
+mean reference loss in \texttt{heldout\_ema\_1.f32}. Batches on either side of the
+reference add or subtract from the excess.}
+\label{fig:quickstart}
+\end{figure}
+
+\clearpage
+\section{Epiplexity estimates and predictive \Vinfo}\label{sec:measurement}
+The Waveform run used the prequential estimate. Requential coding measures
+the cost of teaching a student, while predictive \Vinfo{} asks how much
+seeing the past helps a forecast. The examples use different configurations.
 
 \begin{table}[H]
 \centering\small
@@ -222,7 +227,7 @@ Method & What the method compares & CPU configuration\\
 \midrule
 Prequential coding & Losses during training and the final predictor's held-out loss rate & 256 training windows; horizon 16\\
 Requential coding & Teacher and student log densities on futures sampled from the teacher & 32 teacher windows; horizon 4\\
-Predictive $\mathcal V$-information & Held-out log loss with and without access to forecast history & 64 training windows per fit; horizon 16\\
+Predictive \Vinfo & Held-out log loss with and without access to forecast history & 64 training windows per fit; horizon 16\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -242,57 +247,55 @@ fields summarize log densities in bit units. A lossless bitstream for
 observations also needs a fixed precision and a codec.
 
 \subsection{Requential estimate of epiplexity}
-The teacher learns from observed training windows. For a teaching message,
-both predictors see a separate public context. The student updates on a future
-sampled from the teacher given that context. The predictive densities use
-pre-update EMA weights. On a teacher draw, the expected log-density ratio
-is the teacher-to-student KL divergence for that message~\cite{qiu2026}. Direct mode estimates the cumulative KL and a
-separate coding overhead from Monte Carlo draws. In the CPU example, the
-teacher used 32 windows and the student received 32 messages; the direct
-estimate was 7.66 bits of KL with a Monte Carlo standard error of 5.62 bits.
-The estimated overhead was 191.16 bits. Training the teacher alone during
-recovery consumes teacher windows without adding messages.
+The teacher learns from observed training windows. For each teaching
+message, both predictors see a new public context and the student learns
+from a future sampled by the teacher. The expected log ratio of teacher to
+student densities on these draws is the KL divergence~\cite{qiu2026}.
+Both densities use pre-update EMA weights.
+Direct mode estimates KL and overhead by Monte Carlo. In the CPU run,
+32 teacher windows yielded 32 messages: 7.66 bits of estimated KL
+(Monte Carlo standard error: 5.62 bits) and 191.16 bits of estimated overhead.
+Teacher-only recovery consumes windows without sending messages.
 
-\subsection{Predictive V-information}
+\subsection{Predictive \Vinfo}
 Fit two predictors with matched initial weights and training windows, with
 and without access to history. Both use scaling fitted on the training
 targets, and the no-history predictor sees neither context values nor their
 metadata. After checkpoint selection on validation windows, evaluate both
 predictors on the same untouched test windows:
 \[
- \widehat I_{\mathcal V}
+ \widehat I_{\mathcal{V}}
  =\frac1M\sum_{j=1}^{M}
     \frac{\ell_{\varnothing,j}-\ell_{C,j}}{\ln 2}
  \quad\text{bits per window}.
 \]
-The conditional role may choose the fitted context-free predictor. In
-the CPU example it did so, giving identical predictions on 32 test windows
-and zero gain. The paired standard error describes test-window variability
-for the fitted models. This gain measures the value of history for this
-predictor family; epiplexity estimates address the predictor's description cost.
-\repolink{doc/source/measurements.rst}{Measurement guide.}
-\repolink{src/episynth/estimators/v_information.py}{Implementation.}
-The predictive-family definition is due to Xu et al.~\cite{xu2020}.
+The context-free predictor can fill both roles. It did so in the CPU
+example, producing zero gain on 32 test windows. The paired standard
+error refers to variation across test windows with the fitted predictors
+held fixed. Xu et al.~\cite{xu2020} define the gain for a fixed family of
+predictors.
 
 \clearpage
 \section{Run artifacts and reproduction}\label{sec:reproduction}
-Record the resolved configuration, source identity, split seeds, model
-initialization, weight variant, software revision, device and precision.
-\path{run.json} records CLI options after overrides; Trainer runs also write
-\path{config.json}, \path{heldout.jsonl}, the final \path{ckpt_1.pt}, and
-\path{last.pt} for restarting. For a new comparison, choose a new output
-directory. A matching training run with a restart state may resume.
+The Waveform example uses two loss files to recompute the prequential score.
+Table~\ref{tab:replay} lists the corresponding evidence for each method.
+To rerun an experiment, also record the source and split seeds, initial
+weights, software revision, device, and precision. \path{run.json} saves
+the CLI configuration after overrides; \path{config.json} records Trainer
+settings. \path{ckpt_1.pt} stores the final weights and \path{last.pt}
+allows a run with matching settings to resume. Use a new directory when
+starting a separate run.
 
 \begin{table}[H]
 \centering\small
-\caption{Evidence used to recompute or audit each measurement.}
+\caption{Files used to recompute or check each measurement.}\label{tab:replay}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{34mm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 Measurement & Artifacts and checks\\
 \midrule
 Prequential & Read \path{window_loss.f32} and the final \path{heldout_ema_1.f32}
 (or \path{heldout_raw_1.f32}) using \path{from_run_dir}. Loss files contain per-window nats; retain metadata to check counts and run completion.\\
-Predictive $\mathcal V$-information & Read the paired \path{test_conditional.f32}
+Predictive \Vinfo & Read the paired \path{test_conditional.f32}
 and \path{test_unconditional.f32} losses and the recorded selection in
 \path{v_information.json}. The paired differences give the mean and its
 standard error.\\
@@ -303,6 +306,10 @@ the shared setup is available.\\
 \end{tabularx}
 \end{table}
 
+The repository lists the
+\repolink{doc/source/measurements.rst\#L194-L260}{predictive \Vinfo{} settings and outputs}
+and includes the \repolink{src/episynth/estimators/v_information.py}{Python source for this estimator}.
+
 \subsection{Estimated costs and a decodable stream}
 Direct requential estimates contain no payload. Finite ordered random
 coding (\texttt{orc}) regenerates a pool of student proposals from shared
@@ -312,25 +319,26 @@ used for estimating KL. The nonlinear estimated overhead and the realized
 index payload answer different questions; byte padding is recorded
 separately. The decoder needs the same initial weights, public source and
 seeds, and deterministic update settings.
-The \repolink{doc/source/measurements.rst}{measurement guide} includes an
-example that verifies equality of the decoded and saved raw and EMA student
-weights on CPU.
+The \repolink{doc/source/measurements.rst\#L154-L191}{ORC decoding example}
+shows how to read the saved indices and verify that the decoded raw and EMA
+student weights match the saved weights on CPU.
 
 \subsection{Run the examples and checks}
 From the repository root, with the development dependencies installed:
 \begin{lstlisting}
 python publications/technical_report/reproduce.py
 \end{lstlisting}
-The command uses a fresh directory for the examples and records their
-resolved settings and outputs. It recomputes the prequential decomposition
-and paired predictive gain, checks the reported requential totals, compares
-two likelihood quadratures, and runs the local test suite without external
-benchmark assets. See the
-\repolink{publications/technical_report/README.md}{reproduction instructions}
-for the recorded CPU environment, optional integration tests, and PDF build.
+The command trains the three CPU examples in a fresh directory and records
+their settings. It recomputes the prequential score and predictive
+\Vinfo{} from saved losses, checks the reported requential totals, and runs
+the test suite without external benchmark assets. The
+\repolink{publications/technical_report/README.md\#reproduce-the-examples-and-checks}{reproduction instructions}
+give the required dependencies. One check uses a forecast with a known
+likelihood, described next.
 
 \clearpage
-\section{Validation against a known forecast}\label{sec:validation}
+\section{Likelihood and observed-data checks}\label{sec:validation}
+\subsection{Checking the likelihood on Ornstein--Uhlenbeck series}
 The OU generator follows a stationary Gaussian AR(1) process with a
 coefficient drawn from a known prior. Integrating over that coefficient
 gives the likelihood $M(\cdot)$ of a segment. The joint predictive density
@@ -369,29 +377,32 @@ integration tests use a GIFT-Eval snapshot and Moirai-Small weights\\
 The \repolink{publications/technical_report/data/test_results.json}{archived
 Windows CPU run} recorded 334 passes and five skips: three tests required
 POSIX file locking, and two required external data or checkpoints.
-This is a result for that run. Use the current suite and the asset
-requirements in the README when reproducing the checks.
+See the \repolink{publications/technical_report/README.md\#reproduce-the-examples-and-checks}{reproduction instructions}
+to run the current tests and supply assets for the optional integration tests.
 
-The three estimator demos use synthetic data. A separate adapter smoke test
-ran prequential estimation only, using non-overlapping intervals of observed
-annual sunspot counts. The saved losses reproduced the estimate; the test
-checks the data interface, not forecast performance.
+\subsection{Estimating epiplexity on recorded observations}
+The three CPU estimator examples use generated data. In a separate check,
+the \repolink{publications/technical_report/examples/observed_rows.py}{Python adapter for observed series}
+read training and held-out arrays of annual sunspot counts from
+non-overlapping years. We ran only prequential estimation on these
+observations and recomputed its result from the same two kinds of loss files
+used for Waveform. This checks that the code can estimate from already
+prepared observations. Evaluating forecasts on real series is a separate
+step, illustrated in Section~\ref{sec:case}.
 
 \clearpage
-\section{Extending the package}\label{sec:extensions}
-\subsection{Adding a source of series}
-A custom source implements \path{Generator._batch(seeds)} with one finite row
-of length $L$ per seed. Pass the source to an estimator's Python \path{run}
-method; the CLI needs a \path{GENERATORS} registry entry. The
-\repolink{publications/technical_report/examples/observed_rows.py}{observed-rows example}
-uses prepared arrays, records input hashes, and checks the estimate against
-saved losses. Use a stable seed-to-row map and JSON-serializable source metadata.
+\section{Extending episynth}\label{sec:extensions}
+\subsection{Adding a Python adapter}
+Implement \path{Generator._batch(seeds)} to return one finite row of length
+$L$ per seed. Pass the adapter to the estimator's Python \path{run} method.
+The \repolink{publications/technical_report/examples/observed_rows.py}{observed-series adapter}
+shows how to supply two separate arrays and record their hashes. The CLI
+requires an entry in \path{GENERATORS}.
 
-\subsection{Adding a measurement}
+\subsection{Adding an estimator}
 An estimator implements \path{run(model, generator, spec, config, out_dir)}
-and returns a JSON-compatible result with method-specific fields and
-explicit units. For example, this small diagnostic uses the existing
-prequential estimator and reports its final reference loss:
+and returns JSON-compatible fields with named units. This example reports
+the prequential run's final reference loss:
 \begin{lstlisting}[language=Python]
 from episynth.estimators import build, register
 
@@ -401,16 +412,22 @@ class EndpointNLL:
         r = build("prequential").run(model, source, spec, config, out)
         return {"bits_per_window": r["data_part_bits"] / r["n_windows"]}
 \end{lstlisting}
-Import the plugin before calling \path{build}; the \repolink{doc/source/extending.rst}{extension guide} covers CLI registration.
+Import the new estimator before calling \path{build}. The repository explains
+\repolink{doc/source/extending.rst}{how to register an estimator for the CLI}.
 
-\section{Application: synthetic pretraining and real forecasts}\label{sec:case}
-We trained the same six-layer Moirai on eleven synthetic sources at two
-training-window counts, froze the models, and scored 55 short-horizon
-GIFT-Eval tasks~\cite{aksu2024}. The estimates described the learning runs
-but gave limited guidance about forecast accuracy on observed series. See the
-\repolink{publications/cpal2027/main.pdf}{companion manuscript} for the study.
-The README also gives an optional M4 hourly command that evaluates the
-CPU checkpoint on an external snapshot and writes \path{summary.csv}.
+\section{Application to synthetic pretraining}\label{sec:case}
+\repolink{publications/cpal2027/main.pdf}{\emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}}
+was submitted to CPAL 2027. The study trains separate Moirai models on data
+from eleven synthetic generators at two training-window counts and evaluates
+their forecasts on 55 short-horizon GIFT-Eval tasks~\cite{aksu2024}.
+Forecast evaluation scores the frozen models directly on observed series.
+
+\section{Conclusion}
+\texttt{episynth} uses built-in generators or your own prepared series to
+estimate epiplexity. Predictive \Vinfo{} separately measures the value of
+seeing the past. Start with the Waveform CPU example in
+Section~\ref{sec:quickstart}: it generates its own data and shows how
+to recompute the prequential estimate from two saved loss files.
 
 \phantomsection
 \addcontentsline{toc}{section}{References}
