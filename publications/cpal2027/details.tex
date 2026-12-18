@@ -410,14 +410,14 @@ On a second block of held-out synthetic fragments the 40M mean within-task corre
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/progress.pdf}
-\caption{\textbf{The effect of additional pretraining.} Changes from 2M to 40M windows for eleven generators. Left: increase in prequential area. Center: log-loss gains on fresh simulations from the source. Right: median and interquartile range of log-loss gains across 55 GIFT-Eval tasks; negative values indicate worse forecasts.}
+\caption{\textbf{Changes in prequential area and forecast log loss from 2M to 40M pretraining windows.} Each row compares two forecasters pretrained on the same synthetic generator. (a) Prequential area at 40M minus the area at 2M, in billions of bits. (b) Mean predictive log loss at 2M minus that at 40M on held-out data from the same generator. (c) Median (dot) and interquartile range (line) of the per-task log-loss reductions across 55 GIFT-Eval tasks. Log-loss reductions are in nats per observation; positive values indicate lower loss after 40M windows.}
 \label{fig:progress}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/frequencies.pdf}
-\caption{\textbf{Forecast gains at different time scales.} Each cell gives the reduction in log loss in nats per observation from the short run to the long run. Each column uses the same two forecasters throughout. Rows show all GIFT-Eval datasets with multiple sampling frequencies under the same dataset identifier. Intervals are in minutes (m), hours (h), days (d), weeks (w) or months (mo). Colors saturate at \(\pm0.2\) nats.}
+\caption{\textbf{Changes in forecast log loss by dataset and sampling interval.} Each column compares the 2M- and 40M-window forecasters pretrained on one synthetic generator. Each row is a GIFT-Eval task: 42 tasks from the 15 dataset identifiers evaluated at multiple sampling intervals. A cell is the task's mean predictive log loss at 2M minus that at 40M, in nats per observation. Blue denotes lower loss after 40M windows, orange denotes higher loss, and values outside \([-0.2,0.2]\) use the endpoint colors. Intervals are in minutes (m), hours (h), days (d), weeks (w), and months (mo).}
 \label{fig:freq}
 \end{figure}
 
