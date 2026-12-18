@@ -390,7 +390,6 @@ used for Waveform. This checks that the code can estimate from already
 prepared observations. Evaluating forecasts on real series is a separate
 step, illustrated in Section~\ref{sec:case}.
 
-\clearpage
 \section{Extending episynth}\label{sec:extensions}
 \subsection{Adding a Python adapter}
 Implement \path{Generator._batch(seeds)} to return one finite row of length
@@ -399,6 +398,7 @@ The \repolink{publications/technical_report/examples/observed_rows.py}{observed-
 shows how to supply two separate arrays and record their hashes. The CLI
 requires an entry in \path{GENERATORS}.
 
+\clearpage
 \subsection{Adding an estimator}
 An estimator's \path{run} method returns JSON-compatible fields with named
 units. This example reports the final reference loss from a prequential run:
@@ -414,12 +414,25 @@ class EndpointNLL:
 Import the estimator before calling \path{build}. See the
 \repolink{doc/source/extending.rst}{CLI registration instructions}.
 
-\section{Application to synthetic pretraining}\label{sec:case}
-\emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}~\cite{episynthcpal2026}
-was submitted to CPAL 2027. The study trains separate Moirai models on data
-from eleven synthetic generators at two training-window counts and evaluates
-their forecasts on 55 short-horizon GIFT-Eval tasks~\cite{aksu2024}.
-Forecast evaluation scores the frozen models directly on observed series.
+\section{Choosing synthetic generators for real forecasts}\label{sec:case}
+\emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}~\cite{episynthcpal2026},
+submitted to CPAL 2027, asks whether measurements on synthetic series can
+help choose training data for forecasts on real series. With \texttt{episynth},
+we fitted separate Moirai-Small models to data from eleven generators at about
+2 or 40~million training windows per model and tested them without fine-tuning
+on 55~short-horizon GIFT-Eval tasks~\cite{aksu2024}. The prequential and requential
+estimates of epiplexity and predictive \Vinfo{} correlated weakly with
+forecast accuracy at matched training-window counts.
+
+In an exploratory comparison at 40~million windows, selection by nearest-neighbor
+similarity to real histories available before forecasting gave a relative CRPS
+of 0.703. Choosing by forecast accuracy on other real dataset families picked
+KernelSynth in every held-out family and gave 0.639. Relative CRPS divides
+forecast error by the seasonal na\"ive baseline's error.
+
+The \repolink{experiments/episynth/README.md}{run archive} provides configurations and logs.
+Follow the \repolink{publications/cpal2027/README.md\#reproduce-the-figures-and-tables}{analysis instructions}
+to rebuild the comparisons from saved results.
 
 \section{Conclusion}
 \texttt{episynth} uses built-in generators or your own prepared series to
