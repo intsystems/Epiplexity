@@ -75,8 +75,12 @@ def gain_plot():
     ax[0].set(xlim=(-0.025, 1.98), xticks=[0, 0.5, 1.0, 1.5])
     ax[1].set(xlim=(-0.02, 1.38), xticks=[0, 0.4, 0.8, 1.2])
     ax[2].set(xlim=(-0.32, 0.48), xticks=[-0.2, 0, 0.2, 0.4])
-    ax[2].hlines(y, g.q25, g.q75, color=blue, lw=1.25, zorder=2)
-    ax[2].scatter(g["median"], y, s=22, color=blue, lw=0.7, edgecolor="white", zorder=3)
+    ax[2].axvspan(-.32, 0, color="#fbf0e9", lw=0, zorder=0)
+    ax[2].axvline(0, color=muted, lw=.85, ls=(0, (3, 2)), zorder=2)
+    ax[2].hlines(y, g.q25, g.q75, color=gray, lw=1.25, zorder=3)
+    median_colors = [orange if v < 0 else blue for v in g["median"]]
+    ax[2].scatter(g["median"], y, s=22, c=median_colors, lw=.7,
+                   edgecolor="white", zorder=4)
     export(fig, "progress")
 
 
@@ -92,8 +96,8 @@ def frequency_plot():
         "ett2": "ETT2",
         "jena_weather": "Jena weather",
         "hierarchical_sales": "Sales",
-        "kdd_cup_2018": "KDD Cup",
-        "loop_seattle": "Seattle traffic",
+        "kdd_cup_2018": "KDD air quality",
+        "loop_seattle": "Seattle loop",
         "m_dense": "M-Dense",
         "saugeen": "Saugeen",
         "solar": "Solar",

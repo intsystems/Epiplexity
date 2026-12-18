@@ -25,7 +25,7 @@ NAME = {
     "energy": "Energy distance",
     "w1": "Wasserstein-1",
     "sw1": "Sliced Wasserstein-1",
-    "lofo": "Other-family evaluation",
+    "lofo": "Cross-family validation",
     "oracle": "Best per task (oracle)",
 }
 SOURCE = ("pre", "req", "vi")
@@ -258,12 +258,11 @@ def draw(similarity, choice):
         "xtick.color": "#162535", "ytick.color": "#162535",
     })
     fig, axes = plt.subplots(1, 2, figsize=(6.0, 2.57), gridspec_kw={"width_ratios": [1.055, .945]})
-    fig.subplots_adjust(left=.27, right=.99, bottom=.28, top=.88, wspace=.23)
+    fig.subplots_adjust(left=.27, right=.99, bottom=.32, top=.88, wspace=.23)
     ax, bx = axes
     keys = [*SOURCE, "knn", "mmd", "lofo"]
     y = {key: j for j, key in enumerate(keys)}
-    labels = ["Prequential area", "Requential KL", "Predictive V-information",
-              "5-NN distance", "Gaussian MMD", "Other-family evaluation"]
+    labels = [NAME[k].replace(r"$\mathcal V$", "V") for k in keys]
     colors = {1: "#42647e", 2: "#b2572a"}
     markers = {1: "o", 2: "s"}
     offset = {1: -.14, 2: .14}
@@ -271,11 +270,16 @@ def draw(similarity, choice):
     ax.set_xticks([-.1, 0, .2, .4])
     ax.axvline(0, color="#7f8b98", lw=.8, zorder=0)
     bx.set_xscale("log")
-    bx.set_xlim(.60, 1.40)
+    bx.set_xlim(.58, 1.40)
     bx.xaxis.set_major_locator(FixedLocator([.65, .80, 1., 1.25]))
     bx.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:g}"))
     bx.minorticks_off()
     bx.axvline(1, color="#7f8b98", lw=.8, zorder=0)
+    for row in choice[choice.method.eq("oracle")].itertuples():
+        bx.axvline(
+            row.geo_crps, color=colors[row.budget], lw=.85,
+            ls=(0, (3, 2)), alpha=.84, zorder=1,
+        )
     for z in axes:
         z.set_ylim(5.52, -.53)
         z.set_yticks(list(y.values()))
@@ -300,7 +304,7 @@ def draw(similarity, choice):
         bx.plot(row.geo_crps, y[row.method] + offset[row.budget], marker=markers[row.budget],
                 markersize=4.2, color=colors[row.budget])
     ax.set_title("(a) Association with better CRPS", loc="left", fontweight="bold", pad=6)
-    bx.set_title("(b) Selected-source CRPS", loc="left", fontweight="bold", pad=6)
+    bx.set_title("(b) Forecast error by selection rule", loc="left", fontweight="bold", pad=6)
     ax.set_xlabel("Mean Spearman correlation")
     bx.set_xlabel("Geometric mean relative CRPS")
     handles = [
@@ -308,10 +312,14 @@ def draw(similarity, choice):
                label=f"{LABEL[s]} windows")
         for s in NBUDGET
     ]
-    handles.append(Line2D([], [], marker="o", ls="none", markeredgecolor="#626e7a",
-                          markerfacecolor="white", markersize=4.2, label="Off-family history control"))
-    fig.legend(handles=handles, loc="lower center", ncols=3, frameon=False, borderaxespad=.35,
-               columnspacing=1.8)
+    handles.extend(
+        Line2D([], [], marker=markers[s], ls="none", markeredgecolor=colors[s],
+               markerfacecolor="white", markersize=4.2,
+               label=f"{LABEL[s]} mismatched histories")
+        for s in NBUDGET
+    )
+    fig.legend(handles=handles, loc="lower center", ncols=2, frameon=False,
+               borderaxespad=.30, columnspacing=1.55)
     fig.savefig(PAPER / "figures" / "selection.pdf", metadata={"Title": "Generator selection",
                                                               "Author": "",
                                                               "CreationDate": None,

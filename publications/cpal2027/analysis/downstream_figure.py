@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 
 PAPER = Path(__file__).resolve().parents[1]
-DATA = PAPER / "data" / "archive"
+PACKED_ARCHIVE = PAPER / "data" / "archive"
+DATA = PACKED_ARCHIVE if PACKED_ARCHIVE.is_dir() else PAPER.parent / "article" / "data"
 OUT = PAPER / "figures"
 SHORT, LONG = 1999872, 39999488
 KEYS = ["generator", "n_windows", "init_seed"]
@@ -80,6 +81,16 @@ PREFERRED = {
         "arima": (.81, .43), "fbm": (.31, .30), "garch": (.67, .32),
         "chaotic": (.87, .70), "timesynth": (.12, .18), "repeat": (.32, .47),
     },
+}
+
+
+# Name the points discussed in the paper; all measured runs are still plotted.
+FOCAL = {
+    ("prequential", 0): {"chaotic", "kernelsynth"},
+    ("prequential", 1): {"chaotic", "kernelsynth", "waveform"},
+    ("requential", 0): {"chaotic", "kernelsynth"},
+    ("v-information", 0): {"ets", "kernelsynth"},
+    ("v-information", 1): {"ets", "kernelsynth"},
 }
 
 
@@ -158,13 +169,16 @@ def cross(a, b, c, d):
 def plot_labels(fig, ax, method, column, values, font):
     # Coordinates in points make the tested label/marker clearances independent of DPI.
     zoom = fig.dpi / 72.0
-    pts = ax.transData.transform(values[["x", "crps_geo"]].to_numpy()) / zoom
+    all_pts = ax.transData.transform(values[["x", "crps_geo"]].to_numpy()) / zoom
+    named = np.flatnonzero(values["generator"].isin(FOCAL[method, column]) & values["init_seed"].eq(0))
+    pts = all_pts[named]
+    values = values.iloc[named]
     bound = ax.get_window_extent().extents / zoom + np.array([2, 1.7, -2, -1.7])
     names = [NAMES[row.generator] + (" (seed 1)" if row.init_seed else "")
              for row in values.itertuples()]
     assert len(names) == len(set(names)) == len(pts)
     preferred = PREFERRED.get((method, column), {})
-    marks = [(x-3.0,y-2.8,x+3.0,y+2.8) for x,y in pts]
+    marks = [(x-3.0,y-2.8,x+3.0,y+2.8) for x,y in all_pts]
     renderer = fig.canvas.get_renderer()
     opts, fonts = [], []
     for i, row in enumerate(values.itertuples()):
@@ -202,7 +216,7 @@ def plot_labels(fig, ax, method, column, values, font):
                     continue
             end = float(np.clip(x,rect[0],rect[2])),float(np.clip(y,rect[1],rect[3]))
             distance = np.hypot(x-end[0],y-end[1])
-            over_dot = sum(enters(pts[i],end,o) for j,o in enumerate(marks) if j != i)
+            over_dot = sum(enters(pts[i],end,o) for j,o in enumerate(marks) if j != named[i])
             preference = 0.0 if pref is None else .13*np.hypot(cx-pref[0],cy-pref[1])
             candidates.append(LabelPosition((cx,cy),rect,end,distance+preference+11*over_dot))
         assert len(candidates) >= 6, (method,column,names[i])
@@ -251,7 +265,8 @@ def plot_labels(fig, ax, method, column, values, font):
             arrowprops=dict(arrowstyle="-",color=(ORANGE if row.init_seed else LEADER),
                             lw=.62,shrinkA=1.1,shrinkB=2.8),
         )
-    print(method, "2M" if column==0 else "40M", len(names), "direct labels, no label overlap")
+    print(method, "2M" if column == 0 else "40M", len(all_pts), "points;",
+          len(names), "direct labels, no label overlap")
 
 
 def plot_row(fig, rid, method, measures, font):
@@ -294,11 +309,40 @@ def plot_row(fig, rid, method, measures, font):
         if len(secondary):
             pair = f[f["generator"].eq("waveform")].sort_values("init_seed")
             assert budget == LONG and len(secondary) == 1 and pair["init_seed"].tolist() == [0, 1]
-            ax.plot(pair["x"], pair["crps_geo"], lw=1.05, color=ORANGE,
-                    ls=(0, (2.5, 2.1)), zorder=3)
+            ax.plot(pair["x"], pair["crps_geo"], lw=1.25, color=ORANGE,
+                    ls=(0, (3.4, 2.1)), zorder=3)
+            if method == "prequential":
+                first = pair.iloc[0]
+                ax.scatter(first["x"], first["crps_geo"], s=60, facecolors="none",
+                           edgecolor=ORANGE, linewidth=.9, zorder=5)
             ax.scatter(secondary["x"], secondary["crps_geo"], s=31, marker="D", color="white",
                        edgecolor=ORANGE, linewidth=1.15, zorder=5)
         plot_labels(fig, ax, method, cid, f, font)
+
+def waveform_callout(fig, measured):
+    pair = measured.loc[measured["n_windows"].eq(LONG) & measured["generator"].eq("waveform")]
+    pair = pair.sort_values("init_seed")
+    assert pair["init_seed"].tolist() == [0, 1]
+    area = pair["x"].to_numpy()
+    score = pair["crps_geo"].to_numpy()
+    assert 0 < np.ptp(area) / area.mean() < .005 and score[0] > 1 > score[1]
+
+    ax = fig.add_axes([.562, .418, .412, .182], facecolor="#f5f8fa")
+    ax.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.axvline(.001, lw=1.7, color=ORANGE)
+    ax.text(.055, .86, "Waveform at 40M", weight="bold", fontsize=9.0, va="center")
+    ax.text(.055, .67, "Nearly the same area, different forecasts",
+            fontsize=7.6, color=MUTED, va="center")
+    for xx, seed, c in ((.71, 0, BLUE), (.91, 1, ORANGE)):
+        ax.text(xx, .47, f"Seed {seed}", fontsize=7.5, color=c,
+                ha="center", va="center", weight="bold")
+        ax.text(xx, .29, f"{area[seed]:,.0f}", fontsize=8, ha="center", va="center")
+        ax.text(xx, .12, f"{score[seed]:.2f}", fontsize=8, ha="center", va="center", weight="bold")
+    ax.text(.055, .29, "Prequential area (million nats)", fontsize=7.6, va="center")
+    ax.text(.055, .12, "Relative CRPS", fontsize=7.6, va="center")
+
 
 def draw(preview=None):
     font = "Lato" if any(f.name == "Lato" for f in fontManager.ttflist) else "DejaVu Sans"
@@ -306,7 +350,7 @@ def draw(preview=None):
         "font.family": font, "font.size": 8.5, "text.color": INK, "axes.labelcolor": INK,
         "axes.unicode_minus": True, "pdf.fonttype": 42, "svg.fonttype": "none",
     })
-    fig = plt.figure(figsize=(6.13, 5.00), layout=None)
+    fig = plt.figure(figsize=(6.13, 4.86), layout=None)
     fig.text(.309, .972, "2M windows", ha="center", va="center", fontsize=10.1, weight="bold")
     fig.text(.768, .972, "40M windows", ha="center", va="center", fontsize=10.1, weight="bold")
     fig.text(.024, .50, "Relative CRPS (lower is better)", ha="center", va="center",
@@ -317,17 +361,18 @@ def draw(preview=None):
     }
     for rid, (method, f) in enumerate(measured.items()):
         plot_row(fig, rid, method, f, font)
-    fig.text(.573, .579, "Requential KL not measured at 40M", ha="left", va="center",
-             color=MUTED, fontsize=8.2)
+    waveform_callout(fig, measured["prequential"])
     handles = [
         Line2D([], [], marker="o", mfc=BLUE, mec="white", ms=6, lw=0, label="Initialization seed 0"),
         Line2D([], [], marker="D", mfc="white", mec=ORANGE, ms=4.8, color=ORANGE,
-               lw=1, ls=(0, (2.5, 2.1)), label="Waveform seed 1 (paired)"),
+               lw=1, ls=(0, (2.5, 2.1)), label="Waveform seed 1"),
         Line2D([], [], color=REF, lw=.85, ls=(0, (4, 2.8)), label="Seasonal naïve"),
     ]
-    fig.legend(handles=handles, frameon=False, loc="lower left", bbox_to_anchor=(.568, .405),
-               fontsize=8.1, labelspacing=.55, handletextpad=.53, borderpad=.06, handlelength=1.6)
-    crop = Bbox.from_extents(0, .28, 6.13, 5.00)
+    fig.legend(handles=handles, frameon=False, loc="center left", bbox_to_anchor=(.10, .052),
+               ncols=3, fontsize=7.9, handletextpad=.48, borderpad=.05, handlelength=1.6,
+               columnspacing=1.33)
+    fig.text(.975, .052, r"Higher score $\rightarrow$", ha="right", va="center", color=MUTED, fontsize=7.9)
+    crop = Bbox.from_extents(0, .17, 6.13, 4.86)
     fig.savefig(OUT / "downstream-scores.pdf", bbox_inches=crop, metadata={
         "Title": "Synthetic pretraining scores and zero-shot forecasting at fixed budgets",
         "Author": "", "CreationDate": None, "ModDate": None,

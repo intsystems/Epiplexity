@@ -114,6 +114,10 @@ def draw(png=None):
             ha="center", va="bottom", color=color, fontweight="bold", fontsize=7.4,
             bbox=dict(facecolor="white", edgecolor="none", pad=.35), zorder=5,
         )
+        ax.text(
+            11.82, d[-1] + .010, b["name"], ha="right", va="bottom",
+            color=color, fontsize=7.3, weight="semibold",
+        )
     fig.savefig(PAPER / "figures/similarity-method.pdf", metadata={
         "Title": "Fifth-neighbor distances from one observed time series",
         "Author": "", "CreationDate": None, "ModDate": None,

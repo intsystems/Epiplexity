@@ -295,7 +295,7 @@ KernelSynth & Gaussian-process draws with covariance functions formed by composi
 StepFunction & Piecewise-constant levels with optional ramp or sigmoid transitions and additive noise. \\
 Switching OU & Ornstein--Uhlenbeck dynamics with regime-specific parameters selected by a Markov chain. \\
 TimeSynth & Compositions of sinusoidal, autoregressive, pseudoperiodic and nonlinear signals, with noise. \\
-TSI & Additive or multiplicative combinations of trend, seasonal and irregular components. \\
+TSI & Trend, seasonality and irregularity combined additively or multiplicatively. \\
 Waveform & Mixtures of sawtooth, square and triangular waves with optional modulation, trend and noise. \\
 \bottomrule
 \end{tabular*}
@@ -327,24 +327,15 @@ At each of the two budgets we fit one model per generator with access to the his
 \section{Choosing among generators at fixed training budgets}
 \label{app:selection}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/selection.pdf}
-\caption{\textbf{Choosing synthetic data for forecasts on real series.}
-(a) Higher values indicate better agreement with forecast quality. Each point averages a Spearman correlation across eleven generators within each of 55 GIFT-Eval tasks. Open markers use distances from other dataset families while keeping each task's errors fixed. The other-family evaluation rule appears only in panel (b).
-(b) Geometric mean CRPS ratio from selecting one generator per task; lower is better and \(1\) is seasonal na\"ive performance. The source-only rules select the highest score, the two distance rules select the closest generator, and the last row selects by observed performance on other families. Requential KL is available at 2M only.}
-\label{fig:selection}
-\end{figure}
-
 \paragraph{Information measures and selection.}
-Table~\ref{tab:source-measures} correlates each information measure with the negative of the aggregate CRPS ratio, so positive values mean better agreement. The bootstrap uses 10,000 resamples of the eleven generator-level pairs of information estimates and forecast scores. This does not account for variation across training runs or model architectures. To compute a within-task mean we first correlate across generators within each task, then average over the 55 tasks.
+Table~\ref{tab:source-measures} correlates each information measure with the negative of the aggregate CRPS ratio, so positive values mean better agreement. The bootstrap uses 10,000 resamples of the eleven generator-level pairs of information estimates and forecast scores. These intervals do not account for variation across training runs or model architectures. All fixed-budget associations use lower relative CRPS as better: larger information scores and smaller distances represent higher preferences. To compute a within-task mean we first correlate across generators within each task, then average over the 55 tasks.
 
 \begin{samepage}
 \paragraph{Sensitivity to one generator.}
 A post hoc exclusion of Chaotic (ten generators) gives aggregate correlations of \(0.527\) and \(0.321\) for prequential area at 2M and 40M, \(0.430\) for requential KL at 2M, and \(0.418\) and \(0.467\) for predictive \(\mathcal V\)-information at 2M and 40M.
 \end{samepage}
 
-The top-three column in Table~\ref{tab:choices} checks whether a shortlist contains the best observed generator. It is evaluated after seeing all test scores, so it is a coverage diagnostic, not a policy for choosing the best of those three candidates.
+The Top 3 columns in Table~\ref{tab:choices} check whether a shortlist contains the best observed generator. It is evaluated after seeing all test scores, so it is a coverage diagnostic, not a policy for choosing the best of those three candidates.
 
 \begin{table}[htbp]
 \centering\small
@@ -362,7 +353,7 @@ Information measure & Windows & Aggregate & 95\% interval & Within-task\\
 
 \begin{table}[htbp]
 \centering\small
-\caption{\textbf{Forecast accuracy and shortlist coverage.} Relative CRPS is the geometric mean for the first choice. Top 1 and Top 3 count tasks (out of 55) whose best generator is first or among the first three, respectively. The oracle uses target test scores.}
+\caption{\textbf{Forecast accuracy and top-generator hits.} Relative CRPS is the geometric mean for the first choice. Top 1 and Top 3 count tasks (out of 55) whose best generator is first or among the first three, respectively. The oracle uses target test scores.}
 \label{tab:choices}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr}
 \toprule
@@ -390,11 +381,11 @@ With \(D_{g,u}\) denoting the distance from generator \(g\) to the histories of 
  b_t=\frac{1}{|U_t|}\sum_{u\in U_t}r_{t,u},
  \quad U_t=\{u:\mathrm{family}(u)\ne \mathrm{family}(t)\}.
 \]
-We group configurations whose dataset identifiers are the same, including alternate sampling frequencies, and group related M4, ETT, Bitbrains and Bizitobs variants, giving 19 families. For the selection rule in Figure~\ref{fig:selection}(b), the score of generator \(g\) for task \(t\) is \(|U_t|^{-1}\sum_{u\in U_t}\log R_{g,u}\); we choose the generator with the lowest score. This rule is distinct from the off-family history control \(b_t\) in panel (a).
+We group configurations whose dataset identifiers are the same, including alternate sampling frequencies, and group related M4, ETT, Bitbrains and Bizitobs variants, giving 19 families. For cross-family validation in Figure~\ref{fig:selection}(b), the score of generator \(g\) for task \(t\) is \(|U_t|^{-1}\sum_{u\in U_t}\log R_{g,u}\); we choose the generator with the lowest score. This rule is distinct from the mismatched-history control \(b_t\) in panel (a).
 
 \begin{table}[htbp]
 \centering\small
-\caption{\textbf{Task-matched histories versus the off-family control.}
+\caption{\textbf{Task-matched versus mismatched histories.}
 The middle columns are mean correlations over the 55 tasks. The last column gives a paired 95\% percentile interval for the mean difference using 10,000 resamples of the 19 families with reference scaling, fitted models and controls held fixed. The intervals do not adjust for examining several distance measures.}
 \label{tab:distance-controls}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr}
@@ -414,14 +405,14 @@ On a second block of held-out synthetic fragments the 40M mean within-task corre
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/progress.pdf}
-\caption{\textbf{Changes in prequential area and forecast log loss from 2M to 40M pretraining windows.} Each row compares two forecasters pretrained on the same synthetic generator. (a) Prequential area at 40M minus the area at 2M, in billions of nats. (b) Mean predictive log loss at 2M minus that at 40M on held-out data from the same generator. (c) Median (dot) and interquartile range (line) of the per-task log-loss reductions across 55 GIFT-Eval tasks. Log-loss reductions are in nats per observation; positive values indicate lower loss after 40M windows.}
+\caption{\textbf{Changes in prequential area and forecast log loss from 2M to 40M pretraining windows.} Each row compares two forecasters pretrained on the same synthetic generator. (a) Prequential area at 40M minus the area at 2M, in billions of nats. (b) Mean predictive log loss at 2M minus that at 40M on held-out data from the same generator. (c) Median (dot) and interquartile range (line) of the per-task log-loss reductions across 55 GIFT-Eval tasks. Orange medians and the shaded region indicate higher loss after 40M windows. Panels (b) and (c) use nats per observation but span different ranges.}
 \label{fig:progress}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/frequencies.pdf}
-\caption{\textbf{Changes in forecast log loss by dataset and sampling interval.} Each column compares the 2M- and 40M-window forecasters pretrained on one synthetic generator. Each row is a GIFT-Eval task: 42 tasks from the 15 dataset identifiers evaluated at multiple sampling intervals. A cell is the task's mean predictive log loss at 2M minus that at 40M, in nats per observation. Blue denotes lower loss after 40M windows, orange denotes higher loss, and values outside \([-0.2,0.2]\) use the endpoint colors. Intervals are in minutes (m), hours (h), days (d), weeks (w), and months (mo).}
+\caption{\textbf{Changes in forecast log loss by dataset and sampling interval.} Columns follow decreasing growth in prequential area, as in Figure~\ref{fig:progress}. Each compares the 2M- and 40M-window forecasters pretrained on the same generator. Each row is a GIFT-Eval task: 42 tasks from the 15 dataset identifiers evaluated at multiple sampling intervals. A cell is the task's mean predictive log loss at 2M minus that at 40M, in nats per observation. Blue denotes lower loss after 40M windows, orange denotes higher loss, and values outside \([-0.2,0.2]\) use the endpoint colors. Intervals are in minutes (m), hours (h), days (d), weeks (w), and months (mo).}
 \label{fig:freq}
 \end{figure}
 
@@ -442,7 +433,7 @@ Generator & Area & KL & Area & Simulated & Real & Better & Worse \\
 
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Training measurements and gains from 2M to 40M windows.} Spearman correlations across the eleven generators. For real data we calculate each correlation separately within a task and average over tasks. A positive value means that larger measurements accompany larger improvements.}
+\caption{\textbf{Training measurements and gains from 2M to 40M windows.} Spearman correlations across the eleven generators. For real data we calculate each correlation separately within a task and average over tasks. Here a positive correlation means that larger measurements accompany larger improvements between runs, rather than lower absolute CRPS.}
 \label{tab:early}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
