@@ -7,7 +7,9 @@ when its pretraining data improve forecasting on real datasets under a fixed
 training-data budget. ``episynth`` compares generators through controlled training
 and GIFT-Eval evaluation, and tests epiplexity-based measurements as selection
 signals. The current experiments use a small Moirai model. The project repository is
-`intsystems/episynth <https://github.com/intsystems/episynth>`_.
+`intsystems/episynth <https://github.com/intsystems/episynth>`_. Read the
+:doc:`technical-report` for the library interfaces, measurement methods,
+and worked examples.
 
 Generate two series on CPU
 --------------------------
@@ -27,6 +29,7 @@ See :doc:`installation` for development and test commands.
    info
    installation
    demo
+   technical-report
 
 .. toctree::
    :maxdepth: 2
