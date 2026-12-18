@@ -1,0 +1,717 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=22.5mm,bottom=23mm,headheight=14pt,headsep=11pt,footskip=19pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,lmodern,amsmath,amssymb,amsthm,mathtools,microtype,booktabs,xcolor,fancyhdr,pgfplots}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=royal,urlcolor=royal,citecolor=royal]{hyperref}
+\hypersetup{pdftitle={Conditional epiplexity and three divergent forecasting scores},pdfauthor={},pdfsubject={Counterexamples for conditional epiplexity in time-series forecasting}}
+\pgfplotsset{compat=1.18}
+\definecolor{royal}{HTML}{123E91}
+\definecolor{slate}{HTML}{45576B}
+\definecolor{mint}{HTML}{08746F}
+\definecolor{grid}{HTML}{DCE4EF}
+\definecolor{blacktext}{HTML}{172231}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}Epiplexity and time-series forecasting}
+\fancyhead[R]{\sffamily\small\color{slate}Research note \enspace / \enspace December 2026}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Counterexamples and numerical checks}
+\fancyfoot[R]{\sffamily\footnotesize\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{royal}}{\thesection}{.65em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{royal}}{\thesubsection}{.6em}{}
+\titlespacing*{\section}{0pt}{4pt}{7pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\newtheoremstyle{compact}{5pt}{4pt}{\normalfont}{}{\sffamily\color{royal}\bfseries}{.}{.45em}{}
+\theoremstyle{compact}
+\newtheorem{theorem}{Theorem}
+\newtheorem{prop}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\V}{\mathcal V}
+\newcommand{\uhead}[1]{\par\noindent{\sffamily\bfseries\color{royal}#1}\quad}
+\newcommand{\lab}[1]{{\sffamily\bfseries\color{royal}#1}}
+\newcommand{\tinyref}[1]{{\small\color{slate}#1\par}}
+\newcommand{\nk}{\widehat K_N}
+\newcommand{\core}{\color{royal}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.2em}
+\allowdisplaybreaks
+\raggedbottom
+\makeatletter\newcommand{\tabledata}[1]{\@@input #1 }\makeatother
+\newcommand{\HH}{\mathsf H}
+\newcommand{\Ex}{\mathbb E_{t-1}}
+\newcommand{\At}{\operatorname{arctanh}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\F}{\mathcal F}
+\newcommand{\nrm}[2]{\lVert #1\rVert_{#2}}
+\newcommand{\Bern}{\operatorname{Bern}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\vect}[1]{\begin{pmatrix}#1\end{pmatrix}}
+\begin{document}
+\color{blacktext}
+{\sffamily\bfseries\fontsize{21}{24}\selectfont\color{royal}Conditional epiplexity and three\\divergent forecasting scores\par}
+{\sffamily\large Prequential area, requential KL and predictive $\V$-information\par}
+\medskip
+\section{Definitions and a uniform bound}
+Let $(C_t,Y_t)_{t=1}^N\stackrel{\rm iid}{\sim}P_{CY}$ be independent copies of a history and its future from a stationary discrete process. Dependence within each window is unrestricted. Write $c^N=c_{1:N}$, $y^N=y_{1:N}$ and $P^\circ(y^N\mid c^N)=\prod_t P(y_t\mid c_t)$. The public inputs are $N$, the dimensions and $C^N$. All lengths are in nats. For admissible programs $\mathcal P_{T_N}$, define
+\begin{equation}\label{eq:mdl}
+ L_N(p)=\ell(p)+\E[-\log p(Y^N\mid C^N)],\quad
+ p^\star\in\arg\min_{p\in\mathcal P_{T_N}} L_N(p),\quad S_{T_N}=\ell(p^\star),
+\end{equation}
+breaking ties by minimum length. Assume the runtime budget covers input, output, exact sampling and mass evaluation for the programs specified below.
+
+\begin{lemma}[Exact conditional program]\label{lem:code}
+Suppose $\exists p^\circ,\ \ell(p^\circ)=B<\infty$ such that for every public size, $p^\circ\in\mathcal P_{T_N}$ and $p^\circ(\cdot\mid C^N)=P^\circ(\cdot\mid C^N)$ almost surely. Then $\sup_N S_{T_N}\le B$.
+\end{lemma}
+\emph{Proof.} For $\HH_N=H(Y^N\mid C^N)=NH(Y\mid C)$, the conditional KL identity gives
+\[
+ S_{T_N}+\HH_N
+ \le \underbrace{\ell(p^\star)+\HH_N+\E_{C^N}\KL(P^\circ\Vert p^\star)}_{L_N(p^\star)}
+ \le L_N(p^\circ)=B+\HH_N. \qquad\square
+\]
+
+\subsection*{Scores}
+Let $P_{t-1}^{\rm R},Q_{t-1},P_{t-1}^{\rm S}$ be the real-data forecaster, teacher and student before step $t$.
+For a fresh window write $R(q)=\E_{(C,Y)\sim P}[-\log q(Y\mid C)]$. Set
+$Q_t^-=Q_{t-1}(\cdot\mid C_t)$, $P_t^-=P^{\rm S}_{t-1}(\cdot\mid C_t)$ and
+$\widetilde Y_t\mid\F_{t-1}\sim Q_t^-$, with the public contexts in $\F_0$.
+\begin{equation}\label{eq:metrics}
+\begin{aligned}
+ A_N&=\sum_{t=1}^N[-\log P^{\rm R}_{t-1}(Y_t\mid C_t)]-NR(P_N^{\rm R}),\\
+ K_N&=\sum_{t=1}^N\KL(Q_t^-\Vert P_t^-),\qquad
+ \nk=\sum_{t=1}^N\log\frac{Q_t^-(\widetilde Y_t)}{P_t^-(\widetilde Y_t)},\qquad \E\nk=\E K_N .
+\end{aligned}
+\end{equation}
+The endpoint uses the final iterate. $N$ counts coded draws for $K_N,\nk$ and excludes recovery and message overhead. For a predictive class $\V$ allowing optional ignorance, define
+\[
+ H_\V(Y\mid U)=\inf_{f\in\V}\E[-\log f[U](Y)],\qquad
+ I_\V=H_\V(Y\mid\varnothing)-H_\V(Y\mid C).
+\]
+If $P_Y,P_{Y\mid C}$ are realizable, $I_\V=I(C;Y)$. A uniform unconditional forecast on an alphabet $\mathcal A$ of size $d$ and horizon $h$ implies
+\begin{equation}\label{eq:bounded}
+ 0\le I_\V\le H_\V(Y\mid\varnothing)\le -\log(d^{-h})=h\log d.
+\end{equation}
+Thus a divergent per-window gain requires a varying scale under these assumptions. The two examples vary precision and horizon, respectively.
+\clearpage
+\section{One-step prediction at increasing precision}\label{sec:shift}
+Let $B_j\stackrel{\rm iid}{\sim}\Bern(1/2)$, $j\in\Z$, and $b\in\mathbb N$. Define
+\[
+ Z_j=\sum_{k\ge0}2^{-k-1}B_{j+k},\quad Z_{j+1}=2Z_j\bmod 1,\quad
+ X_j^{(b)}=\lfloor 2^b Z_j\rfloor=\sum_{k=0}^{b-1}2^{b-1-k}B_{j+k}\quad\text{a.s.}
+\]
+Stationarity follows from shift invariance of the bit law. Take independent copies of
+\begin{equation}\label{eq:example}
+ C=X_0^{(b)},\quad Y=X_1^{(b)}=f_b(C)+B_b,\quad
+ f_b(c)=2c\bmod 2^b,\quad B_b\perp C .
+\end{equation}
+For $L_t=Y_t-f_b(C_t)$, set $x_0=y_0=1/4$, $\pi(x)=\max\{1/8,\min\{x,7/8\}\}$ and
+\begin{equation}\label{eq:means}
+ x_t=t^{-1}\sum_{i=1}^t L_i,\quad y_t=t^{-1}\sum_{i=1}^t\widetilde L_i,\quad
+ (L_t,\widetilde L_t)\mid\F_{t-1}\sim\Bern(1/2)\otimes\Bern(\pi(x_{t-1})).
+\end{equation}
+The respective forecasts for the final bit are $\pi(x_{t-1})$ and $\pi(y_{t-1})$. Both copy the prefix.
+
+\begin{theorem}[Three logarithmic gaps]\label{th:shift}
+Under \eqref{eq:example}--\eqref{eq:means}, let $b=b_N=1+\lceil\log_2N\rceil$ and let $\V$ realize $P_Y,P_{Y\mid C}$. With $T_N$ as in Section~1,
+\[
+ {\core S_{T_N}=O(1),\qquad
+ \frac{(A_N,K_N,\nk,I_\V)}{\log N}
+ \xrightarrow{L^1}(1/2,1,1,1).}
+\]
+In fact $\nrm{A_N-\tfrac12\log N}1=O(1)$ and
+$\nrm{K_N-\log N}1+\nrm{\nk-\log N}1=O(\sqrt{\log N})$.
+\end{theorem}
+\emph{Proof.} The single-window mass and marginal are
+\[
+ P(y\mid c)=\tfrac12\ind\{y-f_b(c)\in\{0,1\}\},\qquad
+ P_Y(y)=2^{-b}\ind\{0\le y<2^b\}\quad(y\in\Z).
+\]
+The product evaluator and sampler of \eqref{eq:example} use fixed code, so Lemma~\ref{lem:code} applies. Moreover,
+\[
+ I_\V=b_N\log 2-\log 2=\lceil\log_2 N\rceil\log 2\in[\log N,\log N+\log2).
+\]
+The coding estimates follow from Lemma~\ref{lem:rates} at $s=\alpha=1$ and the sharper calculation in Section~\ref{sec:fixed}. For $Z_N'=(A_N,K_N,\nk,I_\V)$ and $c'=(1/2,1,1,1)$, if $\log N>4(B+D)$,
+\[
+ \Prob\{\min_j Z'_{N,j}\le S_{T_N}+D\}\le4\sum_{j=1}^4\E|Z'_{N,j}/\log N-c'_j|\to0.\quad\square
+\]
+
+\uhead{Paired fits}For a common fitted bit mass $p(z)>0$, $z=y-f_b(c)\in\{0,1\}$, take
+$Q(y\mid c)=p(z)$ and $Q^\varnothing(y)=2^{1-b}p(y\bmod 2)$. Then
+$\log[Q(y\mid c)/Q^\varnothing(y)]=(b-1)\log 2$ for every valid test pair. Below are means and one standard error over $4{,}096$ runs. The last column is exact.
+\begin{center}
+\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$N$&$b$&$A_N$&$K_N$&$\nk$&$I_\V$\\ \midrule
+\tabledata{results/shifttable.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+\clearpage
+\section{A stationary process on six symbols}\label{sec:walk}
+Let $(D_j)_{j\in\Z}$ and $(\xi_x)_{x\in\Z}$ be independent i.i.d.\ sequences with laws
+\[
+ p(-1)=p(1)=1/4,\quad p(0)=1/2,\qquad
+ \Prob(\xi_x=1)=\Prob(\xi_x=-1)=1/2.
+\]
+Define the two-sided walk, the observations and the two adjacent windows by
+\begin{equation}\label{eq:walk}
+ W_0=0,\quad W_{j+1}=W_j+D_j,\quad X_j=(D_j,\xi_{W_j}),\quad
+ C_h=X_{-h:-1},\quad Y_h=X_{0:h-1}.
+\end{equation}
+For $k\in\Z$, conditionally on $D$, the shifted field $(\xi_{x+W_k})_{x\in\Z}$ has the same product law as $\xi$. Hence
+\[
+ ((D_{j+k})_{j\in\Z},(\xi_{x+W_k})_{x\in\Z})\overset d=(D,\xi)
+ \quad\Longrightarrow\quad (X_{j+k})_{j\in\Z}\overset d=(X_j)_{j\in\Z}.
+\]
+For fixed cylinder events $E,F$ on $I,J$ with $\max I<k+\min J$, coupling marks gives
+\[
+ |\Prob(E\cap\mathrm{shift}_k F)-\Prob(E)\Prob(F)|
+ \le\sum_{i\in I,\,j\in J}\Prob(W_{k+j}=W_i)=O_{I,J}(k^{-1/2}).
+\]
+Each training window uses an independent walk and scenery.
+
+\begin{theorem}[Three square-root laws]\label{th:walk}
+The learners share the conditional law of directions and marks given the move indicators $\ind\{D_j\ne0\}$. They estimate the move probability as in Section~\ref{sec:learner}, with $s=h$, $\alpha=1/2$. Let $I_{\rm J}$ denote the gain of the realizable joint class and $I_\Pi$ that of the product class of Proposition~\ref{prop:product}. For $h=N$,
+\begin{equation}\label{eq:sqrt}
+\begin{aligned}
+ S_{T_N}&=O(1),&
+ \frac{\E A_N}{\sqrt N}&\to \frac14,&
+ \frac{(K_N,\nk)}{\sqrt N}&\xrightarrow{L^1}(3/4,3/4),\\
+ \frac{I_{\rm J}}{\sqrt N}&\to c_{\rm J},&
+ \frac{I_\Pi}{\sqrt N}&\to c_\Pi,&
+ (c_{\rm J},c_\Pi)&\approx (0.45816,0.31544).
+\end{aligned}
+\end{equation}
+The coding limits also hold at fixed $h$. The requential limits allow the projections in Section~\ref{sec:learner}.
+\end{theorem}
+
+\emph{Proof.} \textit{1. Conditional law.}
+For a pair $(c,y)$ reconstruct $w_{-j}=-\sum_{k=-j}^{-1}d_k$ and $w_j=\sum_{k=0}^{j-1}d_k$ for $j\ge0$ on the respective index sets. Write $a_i$ for the observed sign at time $i$, and put
+\[
+ \mathcal A=\{w_{-h},\ldots,w_{-1}\},\quad
+ \mathcal B=\{w_0,\ldots,w_{h-1}\},\quad
+ \chi=\prod_{\substack{-h\le i<j<h\\w_i=w_j}}\ind\{a_i=a_j\}.
+\]
+For a valid past and a move parameter $\theta\in(0,1)$, the forecast is
+\begin{equation}\label{eq:factor}
+ P_\theta(y\mid c)=\chi\,2^{-|\mathcal B\setminus\mathcal A|}
+ \prod_{j=0}^{h-1}(\theta/2)^{\ind\{d_j\ne0\}}(1-\theta)^{\ind\{d_j=0\}}.
+\end{equation}
+At $\theta=1/2$ each move uses two fair bits and each new site one fair bit. A fixed dictionary algorithm records $(w_i,a_i)$, reuses marks at repeated sites and evaluates \eqref{eq:factor} exactly. Use a fixed point mass on invalid pasts. Lemma~\ref{lem:code} gives $S_{T_N}=O(1)$.
+
+\textit{2. Reduction of coding scores.} Put $m=\sum_{j=0}^{h-1}\ind\{d_j\ne0\}$. On the common support,
+\[
+ \log\frac{P_\theta(y\mid c)}{P_\eta(y\mid c)}
+ =m\log\frac{\theta}{\eta}+(h-m)\log\frac{1-\theta}{1-\eta},\qquad
+ m\mid c\sim\Bin(h,\theta)\ \text{under }P_\theta .
+\]
+Lemma~\ref{lem:rates} at $\alpha=1/2$ now gives the coding limits in \eqref{eq:sqrt}.
+\clearpage
+
+\section{Range overlap and individual forecast leads}\label{sec:range}
+\textit{3. Joint gain.} Define $R_n=|\{W_0,\ldots,W_{n-1}\}|$,
+$\omega_j=4^{-j}\binom{2j}{j}$ and $\tau=\inf\{j\ge1:W_j=0\}$. Since
+$W_j\overset d=\Bin(2j,1/2)-j$, $\Prob(W_j=0)=\omega_j$. For $u_j=\Prob(\tau>j)$, reversing the increments gives
+\[
+ \Prob(W_j\not\in\{W_0,\ldots,W_{j-1}\})
+ =\Prob\Big(\bigcap_{k=1}^j\{W_j-W_{j-k}\ne0\}\Big)=u_j.
+\]
+Partitioning by the last visit to $0$ up to time $n$ gives
+\[
+ 1=\sum_{j=0}^n \omega_j u_{n-j},\quad
+ \sum_{j\ge0}u_j z^j=\frac1{(1-z)\sum_{j\ge0}\omega_jz^j}
+ =(1-z)^{-1/2}=\sum_{j\ge0}\omega_j z^j,\quad |z|<1 .
+\]
+Thus $u_j=\omega_j$. As $2(j+1)\omega_{j+1}-2j\omega_j=\omega_j$,
+\[
+ \E R_n=\sum_{j=0}^{n-1}\omega_j=2n\omega_n,\qquad
+ H(X_{0:n-1})=nH(D_0)+(\E R_n)\log 2 .
+\]
+The entropy identity follows from $H((\xi_{W_j})_{0\le j<n}\mid D_{0:n-1}=d)=R_n(d)\log2$.
+Stationarity and $\omega_n=(\pi n)^{-1/2}(1+O(n^{-1}))$ imply
+\begin{equation}\label{eq:joint}
+\begin{aligned}
+ I_{\rm J}&=2H(X_{0:h-1})-H(X_{0:2h-1})
+ =\E|\mathcal A\cap\mathcal B|\log2=4h(\omega_h-\omega_{2h})\log2,\\
+ I_{\rm J}/\sqrt h&=c_{\rm J}+O(h^{-1}),\qquad
+ c_{\rm J}=\frac{(4-2\sqrt2)\log2}{\sqrt\pi}=0.458162809\ldots
+\end{aligned}
+\end{equation}
+The overlap representation is classical for random walks in random scenery (Austin, 2014, pp.~9--10). The product case requires a different calculation.
+
+\begin{prop}[Product forecasts]\label{prop:product}
+Suppose $\V_\Pi$ consists of product forecasts $\prod_{t=0}^{h-1} q_t(x_t\mid u)$ for $u=C_h$ or $\varnothing$, and realizes the two products of true lead marginals. Then
+\[
+ I_\Pi=\sum_{t=0}^{h-1}I(C_h;X_t),\quad
+ \lim_{h\to\infty}\frac{I_\Pi}{\sqrt h}
+ =\frac{\arctan\sqrt2+\log(3/2)/\sqrt2}{\pi\sqrt{\pi/2}}=0.315442414\ldots
+\]
+\end{prop}
+\emph{Proof.} For either $U\in\{C_h,\varnothing\}$, the expected log loss is
+\[
+ \sum_{t<h}\big\{H(X_t\mid U)+\E_U\KL(P_{X_t\mid U}\Vert q_t(\cdot\mid U))\big\}.
+\]
+Taking both infima proves the sum formula. Since $D_t\perp(C_h,\xi_{W_t})$, only the sign contributes. For $0\le t<h$, let $p_t(x)=4^{-t}\binom{2t}{t+x}$ (zero outside $[-t,t]$). Then
+\[
+ m_t=\E[\xi_{W_t}\mid C_h]=\sum_{x\in\mathcal A}p_t(x)\xi_x,\qquad
+ \Prob(\xi_{W_t}=1\mid C_h)=(1+m_t)/2.
+\]
+For $g(z)=\tfrac12\sum_{\sigma=\pm1}(1+\sigma z)\log(1+\sigma z)$, $0\log0=0$,
+\[
+ I_\Pi=\sum_{t<h}\E g(m_t),\qquad
+ 0\le g(z)-z^2/2=\sum_{j\ge2}\frac{z^{2j}}{2j(2j-1)}
+ \le(\log2-\tfrac12)z^4,\quad |z|\le1.
+\]
+\clearpage
+
+\section*{Limit for product forecasts}
+Given $\mathcal A$, the marks $\{\xi_x:x\in\mathcal A\}$ remain independent fair signs. For
+$v_t=\sum_{x\in\mathcal A}p_t(x)^2$, independence and the symmetry of $p_t$ yield
+\[
+ \E[m_t^2\mid\mathcal A]=v_t,\qquad
+ \E[m_t^4\mid\mathcal A]=3v_t^2-2\sum_{x\in\mathcal A}p_t(x)^4\le3\omega_{2t}^2,
+ \quad \sum_x p_t(x)^2=p_{2t}(0)=\omega_{2t}.
+\]
+Set $Z_h=\sum_{t<h}\sum_x p_t(x)^2\Prob(x\in\mathcal A)$. The preceding bounds imply
+\begin{equation}\label{eq:finite}
+ 0\le I_\Pi-Z_h/2\le3(\log2-1/2)\sum_{t<h}\omega_{2t}^2=O(\log(2h)).
+\end{equation}
+
+\uhead{Hitting probabilities}The past range has law $\mathcal A\overset d=\{W_1,\ldots,W_h\}$. For $x>0$ let $\tau_x=\inf\{j\ge1:W_j=x\}$. The involution
+$D_j\mapsto -D_j$ for $j\ge\tau_x$ sends paths with $\tau_x\le h$, $W_h<x$ to paths with $W_h>x$ and preserves their probability. By symmetry, for $x\ne0$,
+\begin{equation}\label{eq:hit}
+ \Prob(x\in\mathcal A)=\Prob(W_h\ge |x|)+\Prob(W_h>|x|),\qquad
+ \Prob(0\in\mathcal A)=1-\omega_h .
+\end{equation}
+
+\uhead{Scaling limit}Independently of the walk, take $J_t$ with
+$\Prob(J_t=x)=p_t(x)^2/\omega_{2t}$. Stirling's formula, uniformly on $|x|\le M\sqrt t$ for every fixed $M$, gives
+\[
+ \sqrt t\,p_t(x)=\frac{e^{-x^2/t}}{\sqrt\pi}+o(1),\qquad
+ \sqrt t\,\Prob(J_t=x)=\sqrt{2/\pi}\,e^{-2x^2/t}+o(1).
+\]
+Since $\int_{\mathbb R}\sqrt{2/\pi}\,e^{-2z^2}\dd z=1$, summation on compact intervals and $M\to\infty$ give $J_t/\sqrt t\Rightarrow\mathcal N(0,1/4)$. If $t/h\to u\in(0,1]$, then for independent $G,G'\sim\mathcal N(0,1)$,
+\[
+ (W_h,J_t)/\sqrt h\ \Rightarrow\ (G/\sqrt2,\sqrt u\,G'/2).
+\]
+As $\Prob(J_t=0)=O(t^{-1/2})$ and the limiting boundary has zero mass, \eqref{eq:hit} implies
+\[
+ \Prob(J_t\in\mathcal A)\to
+ 2\Prob(G>\sqrt{u/2}|G'|)
+ =\Prob(|G/G'|>\sqrt{u/2})=\tfrac2\pi\arctan\sqrt{2/u}.
+\]
+For $t=\lfloor hu\rfloor$, $0<u<1$, use $\sqrt h\,\omega_{2t}\le C\sqrt{h/(t+1)}\le C u^{-1/2}$. By \eqref{eq:finite} and dominated convergence,
+\begin{align*}
+ \lim_{h\to\infty}\frac{I_\Pi}{\sqrt h}
+ &=\lim_{h\to\infty}\frac12\int_0^1\sqrt h\,\omega_{2\lfloor hu\rfloor}
+       \Prob(J_{\lfloor hu\rfloor}\in\mathcal A)\,\dd u\\
+ &=\frac{1}{\pi\sqrt{2\pi}}\int_0^1 u^{-1/2}\arctan\sqrt{2/u}\,\dd u
+ =\frac{2}{\pi\sqrt{2\pi}}\int_0^1\arctan(\sqrt2/v)\,\dd v\\
+ &=\frac{2}{\pi\sqrt{2\pi}}\left[v\arctan(\sqrt2/v)+\frac{\log(2+v^2)}{\sqrt2}\right]_{0}^{1}
+ =c_\Pi .
+\end{align*}
+This proves Proposition~\ref{prop:product} and completes the information part of Theorem~\ref{th:walk}. \hfill$\square$
+\clearpage
+\section{Learning and teaching a Bernoulli parameter}\label{sec:learner}
+The informative count $M=M(C,Y)$ has law $\Bin(s,\theta)$ given $C$. Here $s=1$ in \eqref{eq:example} and $s=h$ in \eqref{eq:factor}. The conditional distribution of $Y$ given $(M,C)$ is independent of $\theta$. Thus, with $d$ the Bernoulli KL,
+\begin{equation}\label{eq:reduce}
+\begin{aligned}
+ \ell_s(m;q,r)&=m\log(q/r)+(s-m)\log[(1-q)/(1-r)],\\
+ d(q\Vert r)&=q\log(q/r)+(1-q)\log[(1-q)/(1-r)],\\
+ \log[P_q(Y\mid C)/P_r(Y\mid C)]&=\ell_s(M;q,r),\qquad
+ \KL(P_q(\cdot\mid C)\Vert P_r(\cdot\mid C))=s\,d(q\Vert r).
+\end{aligned}
+\end{equation}
+The data law is $P_{1/2}$. Let $\pi$ be as in \eqref{eq:means}, $0<\alpha\le1$, $g_t=t^{-\alpha}$, $\rho_t=1-g_t$. Let $\F_{t-1}$ contain the public histories, all earlier draws and all past decisions. Define
+\begin{equation}\label{eq:update}
+\begin{aligned}
+ q_t&=\pi(x_{t-1}),\qquad r_t=\pi(y_{t-1}),\qquad q_t^{\rm R}=\pi(x^{\rm R}_{t-1}),\\
+ (M_t,\widetilde M_t)\mid\F_{t-1}&\sim\Bin(s,1/2)\otimes\Bin(s,q_t),\\
+ x_t^-&=\rho_t x_{t-1}+g_t M_t/s,\qquad
+ y_t=\rho_t y_{t-1}+g_t\widetilde M_t/s,\\
+ x_t^{\rm R}&=\rho_t x_{t-1}^{\rm R}+g_t M_t/s .
+\end{aligned}
+\end{equation}
+$x^{\rm R}$ denotes the real-data forecaster, $x$ the teacher and $y$ the student. The shared initial state is
+\[
+ x_0^{\rm R}=x_0=y_0=
+ \begin{cases}
+ 1/4 &\text{in \eqref{eq:example}},\\
+ h^{-1}\sum_{j=-h}^{-1}\ind\{D^{(1)}_j\ne0\}&\text{in \eqref{eq:walk}, using the first public history}.
+ \end{cases}
+\]
+For $\alpha=1$ set $\mathcal T=\varnothing$. For $\alpha<1$ fix a deterministic schedule $\mathcal T\subseteq\{1,2,4,8,\ldots\}$. An adapted teacher state $x_t\in[0,1]$ is allowed if
+\begin{equation}\label{eq:resets}
+ x_t=x_t^-\ \ (t\notin\mathcal T),\qquad
+ |x_t-1/2|\le|x_t^--1/2|\ \ (t\in\mathcal T).
+\end{equation}
+No student draw is charged during recovery. For $\mathcal T=\varnothing$, $x_t=x_t^{\rm R}$. In the reset simulation $\mathcal T=\{2^k:0\le k,\ 2^k<N\}$. With independent fresh counts $M'_{t,j}\sim\Bin(s,1/2)$,
+\[
+ z_0=y_t,\quad z_j=\rho_tz_{j-1}+g_tM'_{t,j}/s,\quad
+ j_*=\min\{0\le j\le8:|\pi(z_j)-1/2|\le|\pi(x_t^-)-1/2|\}.
+\]
+Use $x_t=\pi(z_{j_*})$ if the set is nonempty and $x_t=x_t^-$ otherwise. Thus \eqref{eq:resets} holds and the number of extra training windows is bounded by $8\lceil\log_2N\rceil$.
+
+\begin{lemma}[Rate constants for a moving teacher]\label{lem:rates}
+For \eqref{eq:update}--\eqref{eq:resets}, uniformly in $s$ and for fixed $\alpha$, set $G_N=\sum_{t=1}^N g_t$. Then
+\begin{equation}\label{eq:rates}
+\begin{aligned}
+ 0<\alpha<1:\quad&
+ \frac{\E A_N}{G_N}\to\frac\alpha4,\qquad
+ \frac{(K_N,\nk)}{G_N}\xrightarrow{L^1}(3/8,3/8),\\
+ \alpha=1:\quad&
+ \E A_N=\tfrac12\log N+O(1),\qquad
+ \E K_N=\log N+O(1),\qquad
+ \frac{(K_N,\nk)}{\log N}\xrightarrow{L^1}(1,1).
+\end{aligned}
+\end{equation}
+For $\alpha=1/2$, $\E A_N=\sqrt N/4+O(\log(2N))$ and
+$\E K_N=3\sqrt N/4+O(\log(2N))$.
+\end{lemma}
+In particular $G_N\sim N^{1-\alpha}/(1-\alpha)$ for $\alpha<1$, so $\E K_N/\E A_N\to3/(2\alpha)$.
+For $\alpha=1$ this ratio tends to $2$.
+\clearpage
+
+\section{Moment bounds and projection errors}\label{sec:moments}
+\emph{Proof of Lemma~\ref{lem:rates}.} For any state $x$ put $\phi_s(x)=2\sqrt s(x-1/2)$ and set
+\[
+ (U_t,U_t^-,U_t^{\rm R},V_t)
+ =(\phi_s(x_t),\phi_s(x_t^-),\phi_s(x_t^{\rm R}),\phi_s(y_t)),\qquad
+ \beta_s(u)=\sgn(u)\min(|u|,3\sqrt s/4).
+\]
+In each summand write $U=U_{t-1}$, $V=V_{t-1}$, $b=\beta_s(U)$, $g=g_t$, $\rho=1-g$,
+$\Ex=\E[\,\cdot\mid\F_{t-1}]$. From \eqref{eq:update},
+\begin{equation}\label{eq:innov}
+\begin{aligned}
+ e_t&=\frac{2(M_t-s/2)}{\sqrt s},&
+ f_t&=\frac{2(\widetilde M_t-sq_t)}{\sqrt s},\\
+ U_t^-&=\rho U+g e_t,& V_t&=\rho V+g(b+f_t),\\
+ \Ex(e_t,f_t)&=(0,0),&
+ \Ex(e_t^2,e_tf_t,f_t^2)&=(1,0,1-b^2/s).
+\end{aligned}
+\end{equation}
+For $Z=2(X-sp)/\sqrt s$, $X\sim\Bin(s,p)$ and $v=p(1-p)\le1/4$,
+\[
+ \E Z^4=48v^2+16v(1-6v)/s\le7,\qquad
+ \E\exp(\lambda Z)\le\exp(\lambda^2/2)
+\]
+by the binomial fourth moment and Hoeffding's lemma. Both bounds hold conditionally for $e_t,f_t$. The initial states satisfy $\E(|U_0|^4+|V_0|^4)\le 14$ by the same calculation. All constants below are independent of $N,s$ for each fixed $\alpha$. We use
+\[
+ \nrm{Z}{p}=(\E\|Z\|_2^p)^{1/p},\qquad
+ X_N=O_{L^p}(a_N)\ \Longleftrightarrow\ \sup_{N\ge N_0}\nrm{X_N}{p}/a_N<\infty .
+\]
+
+\uhead{Real-data variance}Let $a_t=\E (U_t^{\rm R})^2$. Then $\E U_t^2\le a_t$ by \eqref{eq:resets} and
+\begin{equation}\label{eq:variance}
+ a_t=\rho_t^2 a_{t-1}+g_t^2,\quad a_1=1,\quad
+ a_t=\begin{cases}
+ 1/t&\alpha=1,\\
+ g_t/2+o(g_t)&0<\alpha<1.
+ \end{cases}
+\end{equation}
+For $\alpha=1$ the solution follows from $t^2a_t=(t-1)^2a_{t-1}+1$. For $\alpha<1$, set $z_t=a_t/g_t-1/2$. As $g_{t-1}/g_t=1+O(t^{-1})=1+o(g_t)$,
+\[
+ z_t=\rho_t^2(g_{t-1}/g_t)z_{t-1}
+ +\tfrac12[\rho_t^2(g_{t-1}/g_t)-1]+g_t
+ =(1-2g_t+o(g_t))z_{t-1}+o(g_t).
+\]
+For every $\delta>0$ and all $t>m(\delta)$, $|z_t|\le(1-g_t)|z_{t-1}|+\delta g_t$.
+Thus $|z_t|\le\delta+|z_m|e^{-\sum_{j=m+1}^t g_j}$ and $z_t\to0$. For $\alpha=1/2$,
+\[
+ \frac{g_{t-1}}{g_t}=(1-g_t^2)^{-1/2}=1+\tfrac12g_t^2+O(g_t^4),\qquad
+ \tfrac12[\rho_t^2 g_{t-1}/g_t-1]+g_t=\tfrac34g_t^2+O(g_t^3).
+\]
+Dividing the recursion for $z_t$ by $g_t$ gives
+$|z_t/g_t|\le(1-g_t)|z_{t-1}/g_{t-1}|+C g_t$ eventually, so $a_t=g_t/2+O(g_t^2)$.
+
+\uhead{Fourth moments}By symmetry $\Ex e_t^3=0$. Hence
+\[
+ \E U_t^4\le \E(U_t^-)^4
+ \le\rho^4\E U^4+6\rho^2g^2a_{t-1}+7g^4.
+\]
+For $t\ge2$,
+$\rho_t^4(g_{t-1}/g_t)^2=1-4g_t+2\alpha/t+O(g_t^2)\le1-cg_t$
+eventually, for some $c>0$. Thus $m_t=\E U_t^4/g_t^2$ satisfies
+$m_t\le(1-cg_t)m_{t-1}+Cg_t$, so $\sup_t m_t<\infty$.
+The bound holds for $U_t^-$ and $U_t^{\rm R}$ as well.
+
+\clearpage
+\section{The three summed moment equations}\label{sec:balance}
+\uhead{Student moment}Write $w_{ti}=g_i\prod_{j=i+1}^t(1-g_j)$. Since $g_1=1$,
+\[
+ V_t=\sum_{i=1}^t w_{ti}\{\beta_s(U_{i-1})+f_i\},\qquad
+ \sum_{i=1}^t w_{ti}=1,\qquad \sum_{i=1}^t w_{ti}^2=a_t.
+\]
+Iterating the conditional exponential bound in Section~\ref{sec:moments} yields
+$\E\exp(\lambda\sum_i w_{ti}f_i)\le\exp(\lambda^2a_t/2)$, hence
+$\nrm{\sum_i w_{ti}f_i}4\le 2\sqrt{a_t}$ by tail integration. For $\alpha<1$,
+$\sum_{i\le t/2}w_{ti}\le e^{-\sum_{t/2<j\le t}g_j}\le e^{-t^{1-\alpha}/2}$.
+For $\alpha=1$, $w_{ti}=1/t$. Thus
+\begin{equation}\label{eq:fourth}
+ \nrm{V_t}4\le 2\sqrt{a_t}+C\sum_{i\le t}w_{ti}i^{-\alpha/2}=O(\sqrt{g_t}),
+ \qquad \E(U^4+V^4)=O(g_t^2).
+\end{equation}
+
+\uhead{Conditional drift}Set $Z_t=(U_t^2,U_tV_t,V_t^2)^\top$ and
+$Z_t^-=((U_t^-)^2,U_t^-V_t,V_t^2)^\top$. Expansion of \eqref{eq:innov} gives
+\begin{equation}\label{eq:drift}
+ \frac{\Ex Z_t^- - Z_{t-1}}{g}
+ =\vect{(-2+g)U^2+g\\(-2+g)UV+\rho U b\\(-2+g)V^2+2\rho Vb+g[1+(1-1/s)b^2]}
+ =-L_2 Z_{t-1}+g\,v+\epsilon_t ,
+\end{equation}
+where
+\[
+ L_\lambda=\begin{pmatrix}\lambda&0&0\\-1&\lambda&0\\0&-2&\lambda\end{pmatrix},\qquad
+ v=(1,0,1)^\top,\qquad
+ \E\|\epsilon_t\|\le C\E[g(U^2+V^2)+(|U|+|V|)|b-U|]=O(g^2).
+\]
+In fact $|b-U|\le16|U|^3/(9s)$, and
+\[
+ \epsilon_t=\vect{gU^2\\gUV+U(b-U)-gUb\\gV^2+2V(b-U)-2gVb+g(1-1/s)b^2},
+ \qquad
+ \E|V(b-U)|\le \frac{16}{9s}\nrm V4\nrm U4^3 .
+\]
+Let
+$\zeta_t=(Z_t^--\Ex Z_t^-)/g$ and $J_t=(Z_t-Z_t^-)/g$. With
+$A=\rho U$, $B=\rho V+gb$, $\sigma^2=1-b^2/s$,
+\[
+ \zeta_t=\vect{2A e_t+g(e_t^2-1)\\ A f_t+B e_t+g e_t f_t\\ 2B f_t+g(f_t^2-\sigma^2)},\quad
+ \E\|\zeta_t\|^2\le C\E[A^2+B^2+g^2]=O(g).
+\]
+By orthogonality and \eqref{eq:resets}, for $Q_N=\sum_{t\le N}g_t^2$ and $m_N=|\mathcal T\cap[1,N]|$,
+\[
+ \E\Big\|\sum_{t\le N}\zeta_t\Big\|^2=O(G_N),\quad
+ \sum_{t\le N}\E\|J_t\|=O(m_N),\quad
+ \sum_{t\le N}\E\|\epsilon_t\|=O(Q_N).
+\]
+Indeed $\E\|J_t\|\le g^{-1}\E(\|Z_t\|+\|Z_t^-\|)=O(1)$ at a permitted projection and $J_t=0$ elsewhere. One may take $\mathcal T$ to be the deterministic set of all scheduled times.
+
+\clearpage
+\section*{Solving the equations and controlling the KL remainder}
+Let $L^{(N)}=\sum_{t=1}^N Z_{t-1}$, $\delta_t=(t+1)^\alpha-t^\alpha$ and $H_N=\sum_{t=1}^N1/t$.
+Summing \eqref{eq:drift} before and after the projections gives
+\begin{equation}\label{eq:abel}
+ \frac{Z_N}{g_N}-Z_0-\sum_{t=1}^{N-1}\delta_t Z_t
+ =\sum_{t=1}^N\frac{Z_t-Z_{t-1}}{g_t}
+ =-L_2L^{(N)}+G_N v+\sum_{t=1}^N(\epsilon_t+\zeta_t+J_t).
+\end{equation}
+For $\alpha<1$, $0\le\delta_t\le\alpha t^{\alpha-1}$ and
+$\E\|Z_t\|=O(t^{-\alpha})$. The left side is $O_{L^1}(1+H_N)$.
+For $\alpha=1$ it is exactly $N Z_N-L^{(N)}$, where $\E\|N Z_N\|=O(1)$.
+Define
+\[
+ \lambda=2-\ind\{\alpha=1\},\qquad
+ B_N=1+Q_N+m_N+\ind\{\alpha<1\}H_N .
+\]
+Since $\E\zeta_t=0$, \eqref{eq:abel} implies
+\begin{equation}\label{eq:linear}
+\begin{aligned}
+ L^{(N)}&=G_N L_\lambda^{-1}v+O_{L^1}(B_N+\sqrt{G_N}),\\
+ \E L^{(N)}&=G_N L_\lambda^{-1}v+O(B_N),\\
+ L_\lambda^{-1}v&=(\lambda^{-1},\lambda^{-2},\lambda^{-1}+2\lambda^{-3})^\top
+ =\begin{cases}(1/2,1/4,3/4)^\top&\lambda=2,\\(1,1,3)^\top&\lambda=1.\end{cases}
+\end{aligned}
+\end{equation}
+Since $m_N=O(\log(2N))$ for $\alpha<1$ and $m_N=0$ for $\alpha=1$,
+\[
+ B_N+\sqrt{G_N}=o(G_N),\quad
+ Q_N=\begin{cases}
+ O(N^{1-2\alpha})&\alpha<1/2,\\
+ O(\log(2N))&\alpha=1/2,\\
+ O(1)&\alpha>1/2 .
+ \end{cases}
+\]
+
+\uhead{Uniform KL approximation}Write $D_s(u,v)=s\,d((1+\beta_s(u)/\sqrt s)/2\Vert(1+\beta_s(v)/\sqrt s)/2)$.
+With $a=\beta_s(u)/\sqrt s$ and $c=\beta_s(v)/\sqrt s$,
+\begin{align*}
+ D_s(u,v)/s
+ &=\tfrac12\log[(1-a^2)/(1-c^2)]+a(\At a-\At c)\\
+ &=\tfrac12(a-c)^2+O(a^4+c^4),\qquad |a|,|c|\le 3/4.
+\end{align*}
+Since $|u-\beta_s(u)|\le 16|u|^3/(9s)$, the bound is uniform over all $u,v$,
+\[
+ |D_s(u,v)-\tfrac12(u-v)^2|\le C(u^4+v^4)/s.
+\]
+Let $w=(1,-2,1)^\top$. From \eqref{eq:reduce}, \eqref{eq:fourth} and \eqref{eq:linear},
+\begin{align*}
+ K_N&=\sum_{t\le N}D_s(U,V)=\tfrac12 w^\top L^{(N)}+O_{L^1}(Q_N/s),\\
+ \E K_N&=\kappa_\alpha G_N+O(B_N),\quad
+ \nrm{K_N-\kappa_\alpha G_N}1=O(B_N+\sqrt{G_N}),\\
+ \kappa_\alpha&=\tfrac12 w^\top L_\lambda^{-1}v
+ =\lambda^{-1}-\lambda^{-2}+\lambda^{-3}
+ =\begin{cases}3/8&0<\alpha<1,\\1&\alpha=1.\end{cases}
+\end{align*}
+In particular $\alpha=1/2$ gives $G_N=2\sqrt N+O(1)$ and $B_N=O(\log(2N))$, while $\alpha=1$ gives $G_N=H_N$ and $B_N=O(1)$.
+\clearpage
+
+\section{Sampled scores and the endpoint}\label{sec:fixed}
+For $M\sim\Bin(s,q)$, $q,r\in[1/8,7/8]$, write $\psi(q)=\log[q/(1-q)]$. By \eqref{eq:reduce},
+\begin{align*}
+ \ell_s(M;q,r)-s\,d(q\Vert r)&=(M-sq)[\psi(q)-\psi(r)],\\
+ \Var(\ell_s(M;q,r))&=sq(1-q)[\psi(q)-\psi(r)]^2
+ \le \frac{s}{4}\left(\frac{64}{7}\right)^2(q-r)^2
+ \le \frac{512}{49}s\,d(q\Vert r).
+\end{align*}
+Here $\sup|\psi'|=64/7$ on the clipped interval and $2(q-r)^2\le d(q\Vert r)$.
+By conditional centering and orthogonality,
+$\E(\nk-K_N)^2\le(512/49)\E K_N=O(G_N)$.
+
+\uhead{Prequential area}Define the centered statistic
+\[
+ A_N^\circ=A_N-\sum_{t=1}^N[-\log P_{1/2}(Y_t\mid C_t)-H(Y\mid C)]
+ =\sum_{t=1}^N\ell_s(M_t;1/2,q_t^{\rm R})-N D_s(0,U_N^{\rm R}).
+\]
+Using $a_t$ from \eqref{eq:variance}, the KL bound and $\E A_N^\circ=\E A_N$ give
+\begin{equation}\label{eq:area}
+ \E A_N=\tfrac12\Big(\sum_{t=1}^N a_{t-1}-N a_N\Big)
+ +O\big((Q_N+Ng_N^2)/s\big).
+\end{equation}
+For $\alpha<1$, $\sum a_{t-1}/G_N\to1/2$ and $Na_N/G_N\to(1-\alpha)/2$, hence
+$\E A_N/G_N\to\alpha/4$. For $\alpha=1/2$, \eqref{eq:variance} gives
+$\E A_N=G_N/4-Ng_N/4+O(\log(2N))$. For $\alpha=1$, $Na_N=1$ and
+$\sum a_{t-1}=a_0+H_{N-1}$. This proves Lemma~\ref{lem:rates}. \hfill$\square$
+
+\uhead{Sharper one-step estimate}Take $s=\alpha=1$ in \eqref{eq:means}. Then $U_t^{\rm R}=U_t$, $e_t=2L_t-1$ and $e_t^2=1$. From $tU_t=(t-1)U+e_t$,
+\[
+ tU_t^2-(t-1)U^2=t^{-1}-(1-t^{-1})U^2+2(1-t^{-1})Ue_t .
+\]
+As $-\log(1+e_t\beta_1(U))=-e_t U+U^2/2+O(|U|^3)$,
+$\sum_{t\ge1}\E[|U|^3+t^{-1}|U|+t^{-1}U^2]<\infty$ and
+$N D_1(0,U_N)=NU_N^2/2+O_{L^1}(N^{-1})$, summation gives
+\[
+ {\core A_N=A_N^\circ=H_N/2-NU_N^2+O_{L^1}(1)=\tfrac12\log N+O_{L^1}(1).}
+\]
+\uhead{Fourfold increments}For $\gamma_t=\E U_t V_t$, $c_t=\E V_t^2$, \eqref{eq:innov} and \eqref{eq:fourth} yield successively
+\begin{align*}
+ t^2\gamma_t-(t-1)^2\gamma_{t-1}&=(t-1)\E[U\beta_1(U)]=1+O(t^{-1}),\\
+ t^2 c_t-(t-1)^2c_{t-1}&=1+2(t-1)\E[V\beta_1(U)]=3+O(t^{-1}\log(2t)).
+\end{align*}
+Hence $t\gamma_t=1+O(t^{-1}\log(2t))$, $tc_t=3+O(t^{-1}\log^2(2t))$ and
+$\E D_1(U_t,V_t)=1/t+O(t^{-2}\log^2(2t))$.
+For $Z_N'$ of Section~\ref{sec:shift}, since $\E D_1(0,U_t)=1/(2t)+O(t^{-2})$ and $b_{4N}=b_N+2$,
+\[
+ (\E Z_{4N}'-\E Z_N')/\log4=(1/2,1,1,1)+O(N^{-1}\log^2(2N)).
+\]
+For $N=16{,}384$, $4N=65{,}536$ and $R=4{,}096$ independent paired replications, put
+$D_r=({Z'}_{4N}^{(r)}-{Z'}_N^{(r)})/\log4$. The numerical estimates and one standard error are
+\[
+ \bar D\pm{\rm SE}(\bar D)=(0.519\pm0.020,\ 1.022\pm0.019,\ 1.014\pm0.019,\ 1).
+\]
+\clearpage
+\input{shift_check}
+\clearpage
+\input{walk_check}
+\input{endpoint_check}
+\section{Numerical checks on the six-symbol process}
+Use $h=N$, $\alpha=1/2$ and 1,024 independent learner paths at each size. Each entry below is divided by $\sqrt N$ and reported as a mean and one standard error. We simulate the exact sufficient statistics for each update. A binomial draw accounts for all $h$ move indicators at once. The entropy control $A_N^\circ$ is available because this synthetic law is known.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$N$& $A_N^\circ$ & $K_N$ & $K_N$ with resets & $\nk$ with resets\\\midrule
+\tabledata{results/codingtable.tex}
+\midrule Limit & $0.250$ & $0.750$ & $0.750$ & $0.750$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\pgfplotsset{fig/.style={width=.47\linewidth,height=42mm,grid=major,grid style={draw=grid},
+tick style={draw=slate},axis line style={draw=slate!60},clip=false,
+tick label style={font=\footnotesize},label style={font=\footnotesize},
+title style={font=\small\sffamily\bfseries},xmin=7.65,xmax=16.35,
+xtick={8,10,12,14,16},xlabel={$\log_2 N$}}}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[fig,ymin=.227,ymax=.37,ytick={.25,.30,.35},title={Prequential area $/\sqrt N$}]
+\addplot[slate,dashed] coordinates {(8,.25)(16,.25)};
+\addplot[mint,thick] table[x=k,y=theorpre]{results/curves.dat};
+\addplot[royal,only marks,mark=*,mark size=1.6pt,error bars/.cd,y dir=both,y explicit] table[x=k,y=pre,y error=preerr]{results/curves.dat};
+\end{axis}
+\end{tikzpicture}
+\hspace{1mm}
+\begin{tikzpicture}
+\begin{axis}[fig,ymin=.72,ymax=1,ytick={.75,.85,.95},title={Requential KL $/\sqrt N$}]
+\addplot[slate,dashed] coordinates {(8,.75)(16,.75)};
+\addplot[mint,thick] table[x=k,y=theorkl]{results/curves.dat};
+\addplot[royal,only marks,mark=*,mark size=1.6pt,error bars/.cd,y dir=both,y explicit] table[x=k,y=kl,y error=klerr]{results/curves.dat};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\tinyref{Blue points show Monte Carlo means without resets, with $\pm1.96$ standard errors. The green curves use the finite-size quadratic approximation on the next page. Dashed lines are the asymptotic predictions.}
+
+\subsection*{The value of seeing past marks}
+An independent simulation used 4,096 pairs of past and future trajectories per $h$. We count intersections for joint information and use a random lead for the product forecast. All values below are normalized by $\sqrt h$. The analytic bounds use Eq.~\eqref{eq:finite}, with numerical rounding.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.10}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$h$ & Joint exact & Joint simulation & Product bounds & Product simulation\\\midrule
+\tabledata{results/scenerytable.tex}
+\midrule Limit & $0.4582$ && $0.3154$ &\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last product estimate is slightly above the analytic interval by less than one Monte Carlo standard error. The interval bounds the population mean. A random estimate need not fall inside it.
+\clearpage
+
+\section{Controls, reproducibility and scope}
+\subsection*{Checking the finite-size behavior}
+The leading constants describe limits. The finite reference curve uses unclipped moment recursions, no resets and quadratic KL. With $g=g_t$ and $\rho=1-g$, the diagonal experiment starts at $a_0=b_0=c_0=1$, and uses
+\[
+ \begin{aligned}
+ a_t&=\rho^2a_{t-1}+g^2,\qquad
+ b_t=\rho^2 b_{t-1}+\rho g a_{t-1},\\
+ c_t&=\rho^2 c_{t-1}+2\rho g b_{t-1}
+            +g^2(1+a_{t-1}-a_{t-1}/h).
+ \end{aligned}
+\]
+At $N=h=65{,}536$ the quadratic predictions and simulated means are
+\[
+ \frac1{2\sqrt N}\left(\sum_{i=0}^{N-1}a_i-Na_N,\ \sum_{i=0}^{N-1}(a_i-2b_i+c_i)\right)
+ \approx(0.2590,0.7721),\quad
+ \frac{(\overline{A_N^\circ},\overline{K_N})}{\sqrt N}\approx(0.2658,0.7755).
+\]
+The KL estimate exceeds its finite quadratic approximation by about 2.6 Monte Carlo standard errors. The asymptotic theorem does not impose equality at finite sizes.
+
+\uhead{Fixed horizon}Keeping $h=64$, the increments from 16,384 to 65,536 windows divided by the increment in $\sqrt N$ are $0.276\pm0.024$ for area and $0.756\pm0.002$ for KL at $\alpha=1/2$. For full empirical averaging, dividing by the increment in $\log N$ gives $0.541\pm0.039$ and $1.003\pm0.035$. These checks separate the effect of the training rule from growth in the forecast horizon.
+
+\uhead{Raw area}We also simulated all past and future steps at $N=1{,}024$, $h=16$ on 4,096 runs, integrating out the values of fair signs while retaining each random range. The raw mean was $9.02\pm0.99$ nats. The paired mean was $9.55\pm0.20$. Their paired difference was $-0.54\pm0.98$. Equation~\eqref{eq:area} concerns the expectation of the raw area.
+
+\uhead{Product simulation}For a past trajectory with marks, take $U\sim{\rm Unif}[0,1)$ independently and $T=\lfloor hU^2\rfloor$. For $0\le t<h$,
+\[
+ \pi_t=\Prob(T=t)=\frac{\sqrt{t+1}-\sqrt t}{\sqrt h},\qquad
+ \E\left[\frac{g(m_T)}{\pi_T}\,\middle|\,C_h\right]=\sum_{t=0}^{h-1}g(m_t).
+\]
+An exhaustive enumeration at $1\le h\le5$ verifies \eqref{eq:joint} to absolute error below $10^{-10}$ and places the product gain inside \eqref{eq:finite}. At $h=5$, for example,
+\[
+ I_{\rm J}=0.96897398\ldots,\qquad
+ 0.719876< I_\Pi=0.897645\ldots <1.475960.
+\]
+Full code, seeds and all CSV outputs accompany this note.
+
+\subsection*{Interpretation and references}
+The examples apply to the stated predictors, update rules and observation protocols. The two-part optimum could use a short exact program. The coding estimates charge learning or teaching along a particular path. Predictive information measures the value of context. Its use as a numerical stand-in for program length needs an additional argument. No neural-network or benchmark claim follows from these examples.
+\smallskip
+
+{\small
+\href{https://github.com/intsystems/Epiplexity/tree/11bf4938ea70be029cb94db65a5db92c64336a46/publications/cpal2027}{\lab{CPAL manuscript, 11bf4938}}. Section 3 and Appendix A give the existing binary run-length example and the area identity. This note uses a different learner and source.\\[2pt]
+\href{https://arxiv.org/abs/2601.03220}{Finzi et al. (2026)}, Definitions 7 and 11, Eq.~9.
+\href{https://arxiv.org/abs/2607.11883}{Qiu et al. (2026)}, requential coding.\\[2pt]
+\href{https://arxiv.org/abs/2002.10689}{Xu et al. (2020)}, predictive $\V$-information.
+\href{https://arxiv.org/abs/1405.1468}{Austin (2014)}, random walk in random scenery, pp.~9--10.
+\href{https://arxiv.org/abs/math/0608219}{Den Hollander and Steif (2006)}, a survey of this process.\par}
+\clearpage
+\input{benchmark_check}
+\end{document}

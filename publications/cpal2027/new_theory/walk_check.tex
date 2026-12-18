@@ -1,0 +1,33 @@
+\section*{Learning curves at a fixed forecast horizon}
+For the walk in \eqref{eq:walk}, fix $h=s=64$ and $\mathcal T=\varnothing$ in \eqref{eq:resets}. At each $t$, define
+\[
+ E_t^{\rm T}=s\,d(1/2\Vert q_{t+1}),\qquad
+ E_t^{\rm S}=s\,d(1/2\Vert r_{t+1}),\qquad
+ J_t^{\rm KL}=s\,d(q_{t+1}\Vert r_{t+1}).
+\]
+The first two terms are excess risks. The third is the conditional KL for the next draw.
+\begin{center}
+\includegraphics[width=\linewidth]{figures/training_walk.pdf}
+\end{center}
+\noindent{\small\textbf{Figure 2. Fixed horizon, two schedules.}
+Each curve uses 1,024 independent learner paths. Random streams differ across schedules. Panel (c) uses $A_t^\circ$ from Section~\ref{sec:fixed}, with $\mathbb E A_t^\circ=\mathbb E A_t$.
+Logarithmic axes show 49 checkpoints from $16$ to $65{,}536$ updates. Bands show pointwise Monte Carlo means $\pm1.96$ standard errors.}\par
+
+\subsection*{Pointwise limits at the last update}
+For either process without resets, $Z_t$ and $L_\lambda$ from Section~\ref{sec:balance} satisfy
+\[
+ \lim_{t\to\infty}\frac{\mathbb E Z_t}{g_t}=L_\lambda^{-1}v,\qquad
+ \lim_{t\to\infty}t^\alpha\mathbb E(E_t^{\rm T},E_t^{\rm S},J_t^{\rm KL})
+ =\begin{cases}(1/2,3/2,1)&\alpha=1,\\(1/4,3/8,3/8)&0<\alpha<1.\end{cases}
+\]
+Scaled estimates at $t=65{,}536$ are shown with one standard error. The proof follows.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}lcrrr@{}}
+\toprule
+Source & $\alpha$ & Teacher excess & Student excess & Next KL\\ \midrule
+\tabledata{results/pointwise.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+\clearpage

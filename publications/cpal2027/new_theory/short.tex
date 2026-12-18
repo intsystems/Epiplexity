@@ -1,0 +1,30 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=22.5mm,bottom=22.5mm,headheight=14pt,headsep=11pt,footskip=19pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,lmodern,amsmath,amssymb,amsthm,microtype,fancyhdr,xcolor}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Three logarithmic gaps for a one-step forecast}}
+\definecolor{blueink}{HTML}{143D82}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{blueink}Conditional epiplexity}
+\fancyhead[R]{\sffamily\small\color{blueink}One-step forecasting}
+\fancyfoot[L]{\sffamily\footnotesize\color{blueink}CPAL \enspace / \enspace Theorem and proof}
+\fancyfoot[R]{\sffamily\footnotesize\color{blueink}\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\newtheoremstyle{compact}{5pt}{4pt}{\normalfont}{}{\sffamily\color{blueink}\bfseries}{.}{.45em}{}
+\theoremstyle{compact}
+\newtheorem{theorem}{Theorem}
+\newcommand{\cpalShiftPage}{\clearpage}
+\setcounter{secnumdepth}{0}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\raggedbottom
+\begin{document}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\input{cpal_insert}
+\clearpage
+\input{shift_check}
+\end{document}

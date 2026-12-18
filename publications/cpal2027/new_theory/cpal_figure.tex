@@ -1,0 +1,16 @@
+% Copy this file and figures/training_shift.pdf. Requires graphicx.
+% Place after the stochastic example or with the numerical checks.
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\linewidth]{figures/training_shift.pdf}
+ \caption{\textbf{The same source gives different learning curves and coding scores.}
+ The $17$-bit shift is fixed. Each of $4{,}096$ replications couples the two
+ schedules using the same real bits and the same uniforms for teacher draws.
+ Panels (a,b) give excess population log loss on fresh data after $t$ updates.
+ Panels (c,d) give the mean prequential area and accumulated teacher-to-student KL.
+ Both axes are logarithmic. Shading gives pointwise 95\% Monte Carlo intervals,
+ often narrower than the curves. The source and runtime budget coincide at each
+ $t$, so the two schedules have identical conditional epiplexity and
+ $I_{\mathcal V}=16\log 2$ nats per window.}
+ \label{fig:cpal-fixed-shift}
+\end{figure}

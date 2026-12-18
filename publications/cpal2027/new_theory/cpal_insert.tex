@@ -1,0 +1,217 @@
+% Self-contained insert. Requires amsmath, amssymb, amsthm and theorem.
+% The optional page breaks have no effect when included in the manuscript.
+\begingroup
+\providecommand{\cpalShiftPage}{}
+\def\EE{\mathbb E}
+\def\PP{\mathbb P}
+\def\FF{\mathcal F}
+\def\bbV{\mathcal V}
+\def\hhK{\widehat K_N}
+\def\rr{\rho}
+\def\bbone{\mathbf 1}
+\def\At{\operatorname{arctanh}}
+\def\normp#1#2{\lVert #1\rVert_{#2}}
+\subsection{Three logarithmic gaps for a one-step forecast}
+Let $B_j\stackrel{\mathrm{iid}}{\sim}\mathrm{Bernoulli}(1/2)$, $j\in\mathbb Z$. For $b\ge 1$ set
+\begin{equation}\label{eq:shift-word}
+ X_j=\sum_{k=0}^{b-1}2^{b-1-k}B_{j+k},\qquad C=X_0,\qquad
+ Y=X_1=f_b(C)+B_b,\qquad f_b(c)=2c\bmod 2^b .
+\end{equation}
+For $t=1,\ldots,N$, take independent copies $(C_t,Y_t)$ and set
+$e_t=2(Y_t-f_b(C_t))-1\in\{-1,1\}$. Define
+\[
+ \beta(u)=\max\{-3/4,\min\{u,3/4\}\},\qquad
+ p_u(z)=\frac{1+z\beta(u)}{2},\qquad z\in\{-1,1\}.
+\]
+At update $t$ the teacher predicts $p_{U_{t-1}}$ and the student predicts $p_{V_{t-1}}$.
+\begin{equation}\label{eq:shift-means}
+\begin{aligned}
+ &U_0=V_0=-\tfrac12,\qquad
+ \FF_{t-1}=\sigma(C_{1:N},e_{1:t-1},\tilde e_{1:t-1}),\\
+ &\PP(e_t=z,\tilde e_t=w\mid\FF_{t-1})=\tfrac12 p_{U_{t-1}}(w),\\
+ &U_t=2\left(\frac1t\sum_{i=1}^{t}\frac{1+e_i}{2}\right)-1=\frac1t\sum_{i=1}^t e_i,\qquad
+ V_t=2\left(\frac1t\sum_{i=1}^{t}\frac{1+\tilde e_i}{2}\right)-1=\frac1t\sum_{i=1}^t\tilde e_i.
+\end{aligned}
+\end{equation}
+Write $d(u,v)=\sum_{z=\pm1}p_u(z)\log[p_u(z)/p_v(z)]$. With natural logs,
+\begin{equation}\label{eq:shift-scores}
+\begin{aligned}
+ A_N&=\sum_{t=1}^N\log\frac{p_0(e_t)}{p_{U_{t-1}}(e_t)}-N d(0,U_N),\\
+ K_N&=\sum_{t=1}^N d(U_{t-1},V_{t-1}),\qquad
+ \hhK=\sum_{t=1}^N\log\frac{p_{U_{t-1}}(\tilde e_t)}{p_{V_{t-1}}(\tilde e_t)} .
+\end{aligned}
+\end{equation}
+Here $A_N=L_{\mathrm{preq}}(N)$ because $-\log p_0(e_t)=\log 2$ and
+$R(U_N)=\log 2+d(0,U_N)$. The two requential scores exclude message overhead.
+
+\begin{theorem}\label{thm:cpal-shift}
+Let $b=1+\lceil\log_2 N\rceil$ with $N,b,C_{1:N}$ public. Assume $T_N$ admits the exact conditional program below and $\bbV$ realizes $P_Y,P_{Y\mid C}$. Then
+\[
+ S_{T_N}=O(1),\qquad
+ \frac{(A_N,K_N,\hhK,I_{\bbV}(C\to Y))}{\log N}
+ \xrightarrow{L^1}(\tfrac12,1,1,1).
+\]
+In particular, $\forall D>0$, $\PP\{\min(A_N,K_N,\hhK,I_{\bbV})>S_{T_N}+D\}\to1$.
+\end{theorem}
+\textbf{Proof.} \textit{1. Description length and predictive information.}
+For a conditional program $p$, let $\ell(p)$ denote its length in nats. A single program of length $L$ samples independent fair bits and evaluates
+\[
+ P^\circ(y_{1:N}\mid c_{1:N})=2^{-N}\prod_{t=1}^{N}
+ \bbone\{y_t-f_b(c_t)\in\{0,1\}\}.
+\]
+For $H_N^*=H(Y_{1:N}\mid C_{1:N})=N\log2$, define
+\[
+ p^\star\in\arg\min_{p\in\mathcal P_{T_N}}\{\ell(p)+\EE[-\log p(Y_{1:N}\mid C_{1:N})]\},
+ \qquad S_{T_N}=\ell(p^\star),
+\]
+with ties broken by shorter length. Gibbs' inequality and optimality give
+\[
+ S_{T_N}+H_N^*\le \ell(p^\star)+\EE[-\log p^\star(Y_{1:N}\mid C_{1:N})]
+ \le L+H_N^*,\qquad S_{T_N}\le L.
+\]
+By \eqref{eq:shift-word}, $P_Y(y)=2^{-b}$ for $0\le y<2^b$. Hence
+\[
+ I_{\bbV}=H(Y)-H(Y\mid C)=(b-1)\log 2\in [\log N,\log N+\log2).
+\]
+For a fitted last-bit law $p_u$ shared by both models and $z=2(y-f_b(c))-1\in\{-1,1\}$, the paired test gain is also exact,
+\[
+ \log\frac{Q_u(y\mid c)}{Q_u^{\varnothing}(y)}
+ =\log\frac{p_u(z)}{2^{-(b-1)}p_u(z)}=(b-1)\log 2 .
+\]
+\cpalShiftPage
+
+\textbf{2. Two quadratic identities.}
+Set $U=U_{t-1}$, $V=V_{t-1}$, $g=1/t$, $\rr=1-g$,
+$\EE_{t-1}=\EE[\,\cdot\mid\FF_{t-1}]$, $f_t=\tilde e_t-\beta(U)$. By \eqref{eq:shift-means},
+\[
+ (U_t,V_t)=(\rr U+g e_t,\rr V+g\tilde e_t),\quad
+ \EE_{t-1}\binom{e_t}{f_t}=0,\quad
+ \EE_{t-1}\begin{pmatrix}e_t^2&e_tf_t\\e_tf_t&f_t^2\end{pmatrix}
+ =\begin{pmatrix}1&0\\0&1-\beta(U)^2\end{pmatrix}.
+\]
+Independence of the real signs and the bounded-increment martingale inequality give
+\begin{align}
+ \EE U_t^2&=t^{-1},\qquad \EE U_t^4=(3t^2-2t)/t^4,\nonumber\\
+ \PP\Big\{\Big|\sum_{i=1}^t f_i\Big|>x\Big\}
+ &\le 2\exp[-x^2/(8t)],\qquad
+ \EE\Big|\sum_{i=1}^t f_i\Big|^4\le 8\int_0^\infty x^3 e^{-x^2/(8t)}\,dx=256t^2,\nonumber\\
+ \normp{V_t}{4}
+ &\le t^{-1}\left(4\sqrt t+\sum_{i=1}^t\normp{U_{i-1}}4\right)=O(t^{-1/2}).
+ \label{eq:shift-moments}
+\end{align}
+For $a\in\{U,V\}$, $c\in\{U,V\}$, clipping satisfies
+\[
+ |a-\beta(a)|\le (4/3)^2|a|^3,\quad
+ \EE|c(a-\beta(a))|\le (4/3)^2\normp c4\normp a4^3=O(t^{-2}).
+\]
+Define $\Delta_t Z=t Z_t-(t-1)Z_{t-1}$. Since $e_t^2=\tilde e_t^2=1$,
+\begin{equation}\label{eq:shift-energy}
+\begin{aligned}
+ \Delta_t(U^2)&=g-\rr U^2+2\rr U e_t,\\
+ \Delta_t(V^2)&=g-\rr V^2+2\rr V \beta(U)+2\rr V f_t,\\
+ \Delta_t(U^2+V^2)&=2g-\rr(U-V)^2+2\rr V[\beta(U)-U]+2\rr(U e_t+V f_t).
+\end{aligned}
+\end{equation}
+Let $H_N=\sum_{t\le N}t^{-1}$ and $M_N=\sum_{t\le N}\rr(Ue_t+Vf_t)$,
+where the suppressed indices in each summand refer to time $t$. Then
+\begin{align*}
+ \EE M_N^2
+ &=\sum_{t\le N}\rr^2\EE[U^2+V^2(1-\beta(U)^2)]\le C H_N,\\
+ \sum_{t\le N}\EE[g(U-V)^2+2|V(\beta(U)-U)|]
+ &\le C\sum_{t\ge1}t^{-2}<\infty,\qquad N\EE(U_N^2+V_N^2)=O(1).
+\end{align*}
+Summing \eqref{eq:shift-energy} therefore yields
+\begin{equation}\label{eq:shift-potential}
+\begin{aligned}
+ \tfrac12\sum_{t\le N} U^2
+ &=\tfrac12 H_N-\tfrac N2 U_N^2+\sum_{t\le N}\rr U e_t+O_{L^1}(1),\\
+ \tfrac12\sum_{t\le N}(U-V)^2
+ &=H_N+M_N+O_{L^1}(1).
+\end{aligned}
+\end{equation}
+
+\textbf{3. From quadratic forms to log scores.}
+For $a=\beta(u)$, $c=\beta(v)$, $|a|,|c|\le 3/4$,
+\[
+ d(u,v)=\tfrac12\log\frac{1-a^2}{1-c^2}
+      +a(\At a-\At c)
+      =\tfrac12(u-v)^2+O(u^4+v^4).
+\]
+Indeed $\log(1-a^2)=-a^2+O(a^4)$, $\At a=a+O(a^3)$ and
+$|(a-c)^2-(u-v)^2|\le C(u^4+v^4)$. Thus
+\[
+ K_N=H_N+M_N+O_{L^1}(1),\qquad
+ \normp{K_N-H_N}1=O(\sqrt{H_N}).
+\]
+\cpalShiftPage
+
+\textbf{4. Sampled ratios and endpoint correction.}
+For $\psi(u)=\At \beta(u)$, $|\psi(u)-\psi(v)|\le(16/7)|u-v|$. Consequently
+\begin{align*}
+ \hhK-K_N&=\sum_{t\le N} f_t\{\psi(U)-\psi(V)\},\\
+ \EE(\hhK-K_N)^2
+ &=\sum_{t\le N}\EE[(1-\beta(U)^2)\{\psi(U)-\psi(V)\}^2]
+ \le (16/7)^2 \sum_{t\le N}\EE(U-V)^2=O(H_N).
+\end{align*}
+The pathwise expansion and the population endpoint obey
+\begin{align*}
+ \log\frac{p_0(e_t)}{p_U(e_t)}
+ &=-\log(1+e_t\beta(U))=-e_tU+\tfrac12U^2+O(|U|^3),\\
+ \sum_{t\ge1}\EE|U|^3&<\infty,\qquad \sum_{t\ge1}t^{-1}\EE|U|<\infty,\qquad
+ N d(0,U_N)=\tfrac N2 U_N^2+O_{L^1}(N^{-1}).
+\end{align*}
+The terms in $Ue_t$ cancel to first order in \eqref{eq:shift-potential}.
+\[
+ A_N=\tfrac12H_N-NU_N^2-\sum_{t\le N}t^{-1}U e_t+O_{L^1}(1)
+     =\tfrac12\log N+O_{L^1}(1).
+\]
+Since $H_N=\log N+O(1)$, the joint $L^1$ limit follows.\par
+For $Z_N=(A_N,K_N,\hhK,I_{\bbV})$, $c=(1/2,1,1,1)$ and
+$\log N>4(L+D)$,
+\[
+ \PP\{\min_j Z_{N,j}\le S_{T_N}+D\}
+ \le 4\sum_{j=1}^4\EE|Z_{N,j}/\log N-c_j|\longrightarrow 0.
+ \qquad\square
+\]
+
+\textbf{5. Fourfold increments.}
+Put $b_t^\times=\EE U_tV_t$, $c_t=\EE V_t^2$. Multiplication of
+\eqref{eq:shift-means} gives, for $t\ge2$,
+\begin{align*}
+ t^2 b_t^\times &=(t-1)^2 b_{t-1}^\times+(t-1)\EE[U \beta(U)]
+ =(t-1)^2 b_{t-1}^\times+1+O(t^{-1}),\\
+ t^2 c_t &=(t-1)^2 c_{t-1}+1+2(t-1)\EE[V \beta(U)]
+ =(t-1)^2 c_{t-1}+3+O(t^{-1}\log(2t)).
+\end{align*}
+Summing the first recursion and then substituting into the second gives
+\[
+ t b_t^\times=1+O\!\left(\frac{\log(2t)}t\right),\qquad
+ tc_t=3+O\!\left(\frac{\log^2(2t)}t\right).
+\]
+The expansion of $d$ and \eqref{eq:shift-moments} now yield
+\[
+ \EE d(0,U_t)=\frac1{2t}+O(t^{-2}),\qquad
+ \EE d(U_t,V_t)=\frac1t+O(t^{-2}\log^2(2t)).
+\]
+As $N\EE d(0,U_N)\to1/2$ and $b(4N)-b(N)=2$,
+\[
+ \frac{\EE Z_{4N}-\EE Z_N}{\log4}
+ =(\tfrac12,1,1,1)+O\!\left(\frac{\log^2(2N)}N\right).
+\]
+For $N=16{,}384$, $4N=65{,}536$, $R=4{,}096$ independent replications with paired prefixes, put
+\[
+ D_r=\frac{Z_{4N}^{(r)}-Z_N^{(r)}}{\log4},\quad
+ \bar D=R^{-1}\sum_{r=1}^R D_r,\quad
+ {\rm SE}_j^2=\frac{\sum_{r=1}^R(D_{r,j}-\bar D_j)^2}{R(R-1)}.
+\]
+The simulation gives
+\[
+ \bar D\ \pm\ {\rm SE}(\bar D)=
+ (0.519\pm0.020,\ 1.022\pm0.019,\ 1.014\pm0.019,\ 1).
+\]
+For any fixed $b$, the coding laws in \eqref{eq:shift-scores} are unchanged and $I_{\bbV}=(b-1)\log2$.
+More generally, for alphabet size $d_0$, horizon $h$, optional ignorance and a uniform unconditional predictor,
+\[
+ 0\le I_{\bbV}\le\EE[-\log d_0^{-h}]=h\log d_0.
+\]
+\endgroup

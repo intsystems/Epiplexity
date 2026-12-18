@@ -1,0 +1,31 @@
+% Same experimental page in the short and long reports.
+\begingroup
+\setlength{\intextsep}{6pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\section*{Learning curves at fixed precision}
+Set $b=17$ for every checkpoint, including $t<2^{16}$. For $(e_t,\nu_t)$ independent across $t$
+with $e_t$ a fair sign, $\nu_t\sim{\rm Unif}(0,1)$, $e_t\perp\nu_t$, use two gains $g_t=t^{-\alpha}$.
+For $\alpha\in\{1,1/2\}$, set $U_0=V_0=-1/2$ and $\pi(x)=\max\{1/8,\min(x,7/8)\}$. Then
+\[
+ q_t=\pi((1+U_{t-1})/2),\quad r_t=\pi((1+V_{t-1})/2),\quad
+ \widetilde e_t=2\mathbf1\{\nu_t<q_t\}-1,
+\]
+\[
+ U_t=(1-g_t)U_{t-1}+g_t e_t,\qquad
+ V_t=(1-g_t)V_{t-1}+g_t\widetilde e_t .
+\]
+For $d_{\rm B}$ the Bernoulli KL, the two plotted losses are $d_{\rm B}(1/2\Vert q_{t+1})$ and
+$d_{\rm B}(1/2\Vert r_{t+1})$. There are no resets or weight averaging.
+\input{cpal_figure}
+\par\noindent\textbf{Paired comparison.}
+For each run, subtract the score under $1/t$ from its counterpart under $1/\sqrt t$.
+At $N=65{,}536$, the paired means and one standard error are
+\[
+ \overline{\Delta A_N}=62.068\pm1.432,\qquad
+ \overline{\Delta K_N}=187.579\pm0.179\quad\text{nats}.
+\]
+The copied bits cancel at every precision, so the coding trajectories under $1/t$ also
+reproduce the increasing-precision example. Both excess losses decrease while the cumulative
+scores grow. All differences above are computed before rounding.
+\endgroup

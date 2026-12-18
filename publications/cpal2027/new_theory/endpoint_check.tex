@@ -1,0 +1,43 @@
+\section*{Pointwise limits and the sign of the raw area}
+\emph{Proof of the pointwise limits.}
+Let $z_t=\E Z_t/g_t$. Then $\|z_t\|=O(1)$ by \eqref{eq:fourth}. Taking expectations in \eqref{eq:drift} with no projections gives
+\[
+ z_t=(g_{t-1}/g_t)(I-g_t L_2)z_{t-1}+g_t v+O(g_t^2)
+     =(I-g_t L_\lambda)z_{t-1}+g_t v+o(g_t),
+\]
+since $g_{t-1}/g_t=1+\ind\{\alpha=1\}g_t+o(g_t)$ and $\lambda=2-\ind\{\alpha=1\}$.
+Subtract $L_\lambda^{-1}v$. By triangularity the error coordinates successively satisfy
+$u_t=(1-\lambda g_t)u_{t-1}+o(g_t)$. The contraction argument in Section~\ref{sec:moments} gives
+$u_t\to0$. Apply the KL expansion of Section~\ref{sec:balance} and \eqref{eq:fourth} to obtain the three stated limits. \hfill$\square$
+
+\begin{prop}[Random endpoint, fixed one-step source]\label{prop:sign}
+For the shift at any fixed $b$, use $g_t=t^{-\alpha}$, $0<\alpha<1$, and the final real-data iterate. Then
+\[
+ {\core
+ \frac{A_N}{N^{1-\alpha}}\ \Rightarrow\
+ \frac{1}{4(1-\alpha)}-\frac14\chi_1^2,\qquad
+ \Prob(A_N<0)\ \longrightarrow\ 2\Phi\!\left(-\frac1{\sqrt{1-\alpha}}\right).}
+\]
+\end{prop}
+\emph{Proof.}
+For $s=1$, $U_N^{\rm R}=\sum_i w_{Ni}e_i$ with independent fair signs and
+$\sum_i w_{Ni}^2=a_N\sim g_N/2$. For $i\le N/2$, $w_{Ni}\le e^{-N^{1-\alpha}/2}$. For $i>N/2$,
+$w_{Ni}\le 2^\alpha g_N$. Thus $\max_i w_{Ni}/\sqrt{a_N}\to0$.
+The Lindeberg theorem and $\E(U_N^{\rm R})^4=O(g_N^2)$ imply
+\[
+ U_N^{\rm R}/\sqrt{a_N}\Rightarrow\mathcal N(0,1),\qquad
+ \frac{N D_1(0,U_N^{\rm R})}{N^{1-\alpha}}
+ =\frac{(U_N^{\rm R})^2}{2g_N}+O_{L^1}(g_N)\Rightarrow\tfrac14\chi_1^2 .
+\]
+By the first coordinate in \eqref{eq:linear} without projections, $\sum_{t=1}^N D_1(0,U_{t-1}^{\rm R})/G_N\to1/4$ in $L^1$.
+Replacing KL by sampled excess costs $O_{L^2}(\sqrt{G_N})$ before division by $G_N$, by Section~\ref{sec:fixed}.
+Use $A_N=A_N^\circ$, $G_N/N^{1-\alpha}\to1/(1-\alpha)$ and Slutsky's theorem. \hfill$\square$
+
+\uhead{Consequence}At $\alpha=1/2$ the limit is $1/2-\chi_1^2/4$. Its mean is $1/4$, in agreement with \eqref{eq:area}. Its variance is $1/8$. Thus a positive divergent mean can coexist with a nonvanishing probability of a negative raw estimate on a single training run.
+
+\begin{center}
+\includegraphics[width=.98\linewidth]{figures/endpoint.pdf}
+\end{center}
+{\small\textbf{Figure 3. Negative values at $\alpha=1/2$.}
+The first experiment gave $618/4{,}096=15.09\%$ at $N=2^{16}$. An independent follow-up using a new seed at $N=2^{18}$ gave $1{,}266/8{,}192=15.45\%$ (95\% Wilson interval $[14.69,16.25]\%$). Panel (a) shows pointwise Wilson intervals and the limit $2\Phi(-\sqrt2)=15.73\%$. Panel (b) shows the empirical CDF and the limiting CDF $2\Phi(-\sqrt{\max(2-4x,0)})$.}
+\clearpage

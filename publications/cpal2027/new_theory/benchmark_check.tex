@@ -1,0 +1,39 @@
+\section{What the eleven-generator archive can test}
+At the 2M-window budget, let $A_g^{\rm arch}$ and $\widehat K_g^{\rm arch}$ be the reported
+area and sampled KL for generator $g$. Using the two columns in the
+\href{https://github.com/intsystems/Epiplexity/blob/11bf4938ea70be029cb94db65a5db92c64336a46/publications/cpal2027/data/rows.tex}{CPAL results table}
+in millions of bits, we obtain
+\[
+ \begin{gathered}\rho_{\rm Spearman}(A^{\rm arch},\widehat K^{\rm arch})=0.94545,\qquad
+ r_g=\widehat K_g^{\rm arch}/A_g^{\rm arch},\\
+ (\min_g r_g,\,\mathrm{median}_g\,r_g,\,\max_g r_g)=(0.074,0.272,0.622).\end{gathered}
+\]
+\begin{center}
+\includegraphics[width=\linewidth]{figures/archive.pdf}
+\end{center}
+{\small\textbf{Figure 4. Rank agreement and relative magnitude across generators.}
+Each row connects two reported measurements for a single source, ordered by area.
+Ratios use the rounded entries of the source table. The optimal program length is unknown for these runs.}\par
+
+\subsection*{Different experimental questions}
+With the same number of updates and coded draws, Lemma~\ref{lem:rates} implies
+\[
+ \lim_{N\to\infty}\frac{\E K_N}{\E A_N}
+ =\begin{cases}
+ 2 & g_t=1/t,\\
+ 3 & g_t=1/\sqrt t .
+ \end{cases}
+\]
+The reported KL is smaller than the area on all eleven sources. The archive uses a teacher
+training budget that includes recovery, so its number of coded draws differs from the
+nominal number of teacher windows. It also uses AdamW, exponential weight averaging,
+validation-based recovery and learned high-dimensional forecasts. The lemma assumes the
+specified scalar recursion and the raw endpoint for prequential coding. The ratio of two
+single-run scores is a different statistic from the ratio of expectations in the display.
+
+The main \href{https://github.com/intsystems/Epiplexity/blob/11bf4938ea70be029cb94db65a5db92c64336a46/publications/cpal2027/main.tex}{CPAL manuscript}
+reports aggregate rank correlations with better GIFT-Eval CRPS of $0.00$ to $0.24$ across scores
+and budgets, with all reported bootstrap intervals including zero. These observations concern
+ranking and transfer. They establish neither an unbounded gap on the benchmark nor its cause.
+The controlled predictions in Figures~1--3 apply to the stated stochastic learners.
+\endinput
