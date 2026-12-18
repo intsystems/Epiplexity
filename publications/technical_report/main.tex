@@ -417,12 +417,13 @@ Import the estimator before calling \path{build}. See the
 \section{Choosing synthetic generators for real forecasts}\label{sec:case}
 \emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}~\cite{episynthcpal2026},
 submitted to CPAL 2027, asks whether measurements on synthetic series can
-help choose training data for forecasts on real series. With \texttt{episynth},
-we fitted separate Moirai-Small models to data from eleven generators at about
-2 or 40~million training windows per model and tested them without fine-tuning
-on 55~short-horizon GIFT-Eval tasks~\cite{aksu2024}. The prequential and requential
-estimates of epiplexity and predictive \Vinfo{} correlated weakly with
-forecast accuracy at matched training-window counts.
+guide generator selection for real forecasts. With \texttt{episynth}, we trained
+separate Moirai-Small models on data from eleven generators at about
+2 or 40~million windows per model and tested them without fine-tuning on
+55~short-horizon GIFT-Eval tasks~\cite{aksu2024}. In the original comparison,
+prequential and requential estimates of epiplexity and predictive \Vinfo{}
+correlated weakly with forecast accuracy. Requential estimates in this
+comparison used only the 2~million-window teacher budget.
 
 In an exploratory comparison at 40~million windows, selection by nearest-neighbor
 similarity to real histories available before forecasting gave a relative CRPS
