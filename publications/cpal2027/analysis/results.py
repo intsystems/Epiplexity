@@ -8,7 +8,7 @@ from scipy.stats import spearmanr
 
 BASE = Path(__file__).resolve().parent
 PAPER = BASE.parent
-DATA = PAPER.parent / "article" / "data"
+DATA = PAPER / "data" / "archive"
 OUT = PAPER / "build" / "results"
 LABELS = {
     "arima": "ARIMA",
@@ -68,10 +68,10 @@ def main():
         return df[col]
 
     estimates = pd.DataFrame(index=first.index)
-    estimates["area"] = first.area_ema_mbits
-    estimates["kl"] = extra("requential_vs_crps_2m", "estimated_kl_bits") / 1e6
+    estimates["area"] = first.area_ema_mnats
+    estimates["kl"] = extra("requential_vs_crps_2m", "estimated_kl_bits") * np.log(2) / 1e6
     estimates["early_drop"] = short_mid.final_loss_nats_per_point - first.final_ema_nats_per_point
-    estimates["history_bits"] = extra("v_information_vs_crps", "v_information_bits_per_window")
+    estimates["history_bits"] = extra("v_information_vs_crps", "v_information_bits_per_window") * np.log(2)
     estimates["own_gain"] = first.final_ema_nats_per_point - last.final_ema_nats_per_point
     estimates["q25"], estimates["median"], estimates["q75"] = np.quantile(
         nll[0] - nll[1], [0.25, 0.5, 0.75], axis=0
@@ -79,7 +79,7 @@ def main():
     estimates["gift_improved"] = np.sum(nll[0] > nll[1], axis=0)
     estimates["crps_small"] = first.crps_geo
     estimates["crps_large"] = last.crps_geo
-    estimates["area_long"] = last.area_ema_mbits
+    estimates["area_long"] = last.area_ema_mnats
     estimates["area_change"] = estimates.area_long - estimates.area
     estimates["raw_shift_fraction"] = (
         last.area_ema_mnats - last.area_raw_mnats

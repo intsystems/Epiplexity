@@ -16,9 +16,8 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 import numpy as np
 import pandas as pd
 
-from paper_inputs import read as read_source
-
 PAPER = Path(__file__).resolve().parents[1]
+DATA = PAPER / "data" / "archive"
 OUT = PAPER / "figures"
 SHORT, LONG = 1999872, 39999488
 KEYS = ["generator", "n_windows", "init_seed"]
@@ -36,13 +35,13 @@ STYLE = {
     },
     "requential": {
         "heading": "Requential KL",
-        "unit": "million bits",
-        "axis": [((8, 14.3), [8, 9, 10, 11, 12, 13, 14])],
+        "unit": "million nats",
+        "axis": [((5.5, 10.0), [6, 7, 8, 9, 10])],
     },
     "v-information": {
         "heading": r"Predictive $\mathcal{V}$-information",
-        "unit": "bits per window",
-        "axis": [((52, 438), [100, 200, 300, 400])] * 2,
+        "unit": "nats per window",
+        "axis": [((35, 305), [50, 100, 150, 200, 250, 300])] * 2,
     },
 }
 INK, MUTED, GRID = "#1e2b34", "#526676", "#dce5e9"
@@ -84,11 +83,8 @@ PREFERRED = {
 }
 
 
-def read(name):
-    return read_source(name, float_precision="round_trip")
-
-
 def measurement_pairs():
+    read = lambda name: pd.read_csv(DATA / (name + ".csv"), float_precision="round_trip")
     raw = read("run_statistics").set_index(KEYS).sort_index()
     primary = {(g, b, 0) for g in GENERATORS for b in (SHORT, LONG)}
     assert raw.index.is_unique and set(raw.index) == primary | {WAVE_REPEAT}
@@ -115,10 +111,11 @@ def measurement_pairs():
         "prequential": raw[["crps_geo"]].assign(x=raw["area_ema_mnats"]).reset_index(),
         "requential": join(
             "requential_vs_crps_2m", "estimated_kl_bits", {key for key in primary if key[1] == SHORT},
-            scale=1e6,
+            scale=1e6 / np.log(2),
         ),
         "v-information": join(
             "v_information_vs_crps", "v_information_bits_per_window", primary | {WAVE_REPEAT},
+            scale=1 / np.log(2),
         ),
     }
 

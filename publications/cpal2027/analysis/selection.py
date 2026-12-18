@@ -13,15 +13,14 @@ import pandas as pd
 from scipy.special import betainc
 from scipy.stats import rankdata, spearmanr
 
-from paper_inputs import read
-
 PAPER = Path(__file__).resolve().parents[1]
 DATA = PAPER / "data"
+ARCHIVE = DATA / "archive"
 NAME = {
     "pre": "Prequential area",
     "req": "Requential KL",
     "vi": r"Predictive $\mathcal V$-information",
-    "knn": "5-NN coverage",
+    "knn": "5-NN distance",
     "mmd": "Gaussian MMD",
     "energy": "Energy distance",
     "w1": "Wasserstein-1",
@@ -33,6 +32,10 @@ SOURCE = ("pre", "req", "vi")
 DIST = ("knn", "mmd", "energy", "w1", "sw1")
 NBUDGET = {1: 1999872, 2: 39999488}
 LABEL = {1: "2M", 2: "40M"}
+
+
+def read(name):
+    return pd.read_csv(ARCHIVE / f"{name}.csv")
 
 
 def rho(x, y):
@@ -206,11 +209,16 @@ def table_rows(source, similarity, choice):
     e = choice.set_index(["method", "budget"])
     tex("choice-rows", [
         [NAME[t], *[
-            f"{e.loc[(t, s), 'geo_crps']:.3f} / "
-            f"{int(e.loc[(t, s), 'winner_at_one'])} / "
-            f"{int(e.loc[(t, s), 'winner_at_three'])}"
-            if (t, s) in e.index else "--"
+            value
             for s in NBUDGET
+            for value in (
+                (
+                    f"{e.loc[(t, s), 'geo_crps']:.3f}",
+                    int(e.loc[(t, s), 'winner_at_one']),
+                    int(e.loc[(t, s), 'winner_at_three']),
+                )
+                if (t, s) in e.index else ("--", "--", "--")
+            )
         ]]
         for t in checked
     ])
@@ -255,7 +263,7 @@ def draw(similarity, choice):
     keys = [*SOURCE, "knn", "mmd", "lofo"]
     y = {key: j for j, key in enumerate(keys)}
     labels = ["Prequential area", "Requential KL", "Predictive V-information",
-              "5-NN coverage", "Gaussian MMD", "Other-family evaluation"]
+              "5-NN distance", "Gaussian MMD", "Other-family evaluation"]
     colors = {1: "#42647e", 2: "#b2572a"}
     markers = {1: "o", 2: "s"}
     offset = {1: -.14, 2: .14}

@@ -54,7 +54,7 @@ def gain_plot():
     )
     fig.subplots_adjust(left=0.14, bottom=0.152, right=0.99, top=0.81, wspace=0.24)
     titles = ["Prequential area", "Synthetic test data", "GIFT-Eval"]
-    units = ["Change (billion bits)", "Log-loss reduction (nats/obs.)",
+    units = ["Change (billion nats)", "Log-loss reduction (nats/obs.)",
              "Log-loss reduction (nats/obs.)"]
     for i, (p, title, unit) in enumerate(zip(ax, titles, units, strict=True)):
         p.set_ylim(-0.55, 10.55)
@@ -72,7 +72,7 @@ def gain_plot():
     for p, data in zip(ax[:2], [g.area_change / 1000, g.own_gain], strict=True):
         p.hlines(y, 0, data, color=gray, lw=1.05, zorder=2)
         p.scatter(data, y, s=16, color=blue, lw=0, zorder=3)
-    ax[0].set(xlim=(-0.04, 2.85), xticks=[0, 0.8, 1.6, 2.4])
+    ax[0].set(xlim=(-0.025, 1.98), xticks=[0, 0.5, 1.0, 1.5])
     ax[1].set(xlim=(-0.02, 1.38), xticks=[0, 0.4, 0.8, 1.2])
     ax[2].set(xlim=(-0.32, 0.48), xticks=[-0.2, 0, 0.2, 0.4])
     ax[2].hlines(y, g.q25, g.q75, color=blue, lw=1.25, zorder=2)
