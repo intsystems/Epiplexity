@@ -100,6 +100,50 @@ In the constant-future example, predictive \(\mathcal V\)-information is zero if
 
 An AI assistant helped develop and check this example.
 
+\subsection{Coding estimates for a forecaster that learns the true probability}\label{app:stochastic-estimates}
+
+Let \(X_j=(B_j,B_{j+1})\) for independent fair bits \(B_j\) indexed by \(j\in\mathbb Z\). Draw independent windows \((X_0,X_1)\) from this stationary process. The conditional predictor copies the second bit of \(X_0\) and predicts the new bit. A fixed program copies the bit and assigns mass \(1/2\) to either new bit. It achieves the conditional entropy lower bound and hence bounds conditional epiplexity whenever the runtime budget admits the program.
+
+Write \(p_u(e)=(1+e\beta(u))/2\) for signs \(e\in\{-1,1\}\), where \(\beta\) clips to \([-3/4,3/4]\). Let \(d(u,v)=\KL(p_u\Vert p_v)\). Start the teacher and student at \(U_0=V_0=0\). At step \(t\), the teacher and student predict \(p_U,p_V\), with \(U=U_{t-1}\) and \(V=V_{t-1}\). Draw the fair sign \(e_t\) and, independently conditional on the past, the synthetic sign \(\tilde e_t\sim p_U\). Update \(U_t=(1-g_t)U+g_t e_t\) and \(V_t=(1-g_t)V+g_t\tilde e_t\), where \(g_t=1/t\) unless specified. The real-data forecaster \(U_t\) also supplies the prequential losses.
+
+For \(g_t=1/t\), the fourth moments of both states are \(O(t^{-2})\): this follows for \(U_t\) by expanding the fourth moment of the mean of fair signs. For \(V_t=t^{-1}\sum_{i\le t}\tilde e_i\), write \(\tilde e_i=\beta(U_{i-1})+f_i\) with bounded martingale differences \(f_i\). Their sum has fourth moment \(O(t^2)\) by the bounded-difference inequality, and \(\sum_{i\le t}\|\beta(U_{i-1})\|_4=O(\sqrt t)\). Thus both forecasts approach the true conditional law. The KL expansion \(d(u,v)=(u-v)^2/2+O(u^4+v^4)\) holds uniformly on \([-1,1]^2\).
+
+Put \(\rho=1-1/t\) and \(H_n=\sum_{t\le n}1/t\). Since \(e_t^2=\tilde e_t^2=1\), the difference of \(t(U_t^2+V_t^2)\) and \((t-1)(U^2+V^2)\) is
+\[
+ 2/t-\rho(U-V)^2+2\rho\{Ue_t+Vf_t+V(\beta(U)-U)\}.
+\]
+The sum of the centered terms has variance \(O(H_n)\). The clipping terms are absolutely summable in expectation since \(|\beta(U)-U|\le c|U|^3\). Replacing \(\rho\) by \(1\) in the squared difference costs \(O(1)\) in expectation, as does the final term \(n(U_n^2+V_n^2)\). The expansion for \(d\) gives \(K_{\mathrm{req}}(M)=H_M+O_{L^1}(\sqrt{H_M})\). The difference between the sampled log ratios and this KL sum is another martingale. Its variance is \(O(H_M)\) because the difference of the clipped log odds is bounded by a constant times \(|U-V|\).
+
+For the prequential estimate the true surprisal is constant, so
+\[
+ L_{\mathrm{preq}}(N)=\sum_{t\le N}-\log(1+e_t\beta(U))-N d(0,U_N).
+\]
+Expand the summand as \(-e_t U+U^2/2+O(|U|^3)\). In the telescoping identity for \(tU_t^2-(t-1)U^2=1/t-\rho U^2+2\rho Ue_t\), the linear term cancels the sum of \(-e_t U\) up to a summable error. Since \(N\E U_N^2=1\), this gives \(L_{\mathrm{preq}}(N)=H_N/2+O_{L^1}(1)\). The two bounds prove the logarithmic limits.
+
+For \(g_t=t^{-1/2}\), the variance \(a_t=\E U_t^2\) solves \(a_t=(1-g_t)^2a_{t-1}+g_t^2\) and satisfies \(a_t\sim g_t/2\). Indeed the ratio \(a_t/g_t\) follows a contracting recursion with multiplier \(1-2g_t+O(g_t^2)\) and input \(g_t\). The fourth moment is \(O(g_t^2)\) by expanding the weighted sum of fair signs. Dividing the one-state square recursion by \(g_t\) and summing gives
+\(\sum_{t\le N} U_{t-1}^2=\sqrt N+O_{L^1}(N^{1/4}+\log N)\): the martingale terms have variance \(O(\sqrt N)\), and summation by parts contributes \(O(\log N)\) in expectation. Replacing the sampled log losses by \(d(0,U)\) also costs \(O_{L^2}(N^{1/4})\). Therefore the sum of the excess losses divided by \(\sqrt N\) converges in \(L^1\) to \(1/2\). In the representation of \(U_N\) as a weighted sum of fair signs, the largest weight is \(O(g_N)\): weights from the first half decay exponentially in \(\sqrt N\), and the remaining gains are \(O(g_N)\). The triangular-array central limit theorem gives \(U_N/\sqrt{a_N}\Rightarrow\N(0,1)\). The endpoint term \(Nd(0,U_N)/\sqrt N\) converges in distribution to \(\chi_1^2/4\), with mean tending to \(1/4\) by the variance and fourth-moment bounds. As a result \(L_{\mathrm{preq}}(N)/\sqrt N\Rightarrow 1/2-\chi_1^2/4\), with mean tending to \(1/4\). The limit is negative with probability \(2\Phi(-\sqrt{2})\approx 0.1573\), where \(\Phi\) is the standard normal distribution function.
+
+\subsection{Predictive information as the forecast horizon grows}\label{app:predictive-horizon}
+
+Predictive \(\mathcal V\)-information is an expected log-loss gain per forecast window. For a fixed finite alphabet and horizon \(h\), if the forecast family permits ignoring the history and includes the uniform unconditional predictor, this gain lies between \(0\) and \(h\log|\mathcal A|\), regardless of the number of training windows. Growing \(h\) is a different comparison.
+
+Consider a walk with independent increments \(D_j\in\{-1,0,1\}\) of probabilities \(1/4,1/2,1/4\). Set \(W_0=0\), \(W_{j+1}=W_j+D_j\) for all \(j\in\mathbb Z\), and assign independent fair signs \(\xi_x\) to the integer sites, independently of the walk. Each observation is \(X_j=(D_j,\xi_{W_j})\), so the same site has the same sign on every visit. This six-symbol process is stationary: shifting the time origin shifts the sign field by \(W_j\), which preserves its law conditional on the increments. Let \(C_h=(X_{-h},\ldots,X_{-1})\) and \(Y_h=(X_0,\ldots,X_{h-1})\). With these histories public, a fixed program evaluates and samples the exact conditional law by reusing signs at previously visited sites and sampling fair signs at new sites. Conditional epiplexity is thus bounded for all \(h\) and sample sizes when the runtime budget permits these operations and the dimensions are public.
+
+For a family that realizes the joint conditional and unconditional laws, the gain \(I_{\rm J}\) is \(I(C_h;Y_h)\). The increments reveal the visited locations up to translation, and conditional on those increments each distinct site contributes \(\log 2\) nats to the block entropy. Put \(\omega_j=4^{-j}\binom{2j}{j}\), the return probability at step \(j\). Reversing the increments identifies the probability of a new site at step \(j\) with the probability of no return through step \(j\). The last-return identity gives the latter probability as \(\omega_j\): its generating function is \(1/((1-z)\sum_{j\ge0}\omega_j z^j)=(1-z)^{-1/2}\). The expected range of a block of length \(h\) is then \(\sum_{j<h}\omega_j=2h\omega_h\). Taking twice the entropy of a length-\(h\) block minus the entropy of a length-\(2h\) block counts the expected overlap of the two ranges \citep[pp.~9--10]{austin2014scenery}. Thus
+\[
+ I_{\rm J}=4h(\omega_h-\omega_{2h})\log 2
+ \ \sim\ \frac{(4-2\sqrt2)\log 2}{\sqrt\pi}\sqrt h
+ \ \approx\ 0.45816\sqrt h .
+\]
+
+If the family is restricted to products over forecast leads and contains the products of the exact lead marginals, its gain is instead \(I_\Pi=\sum_{t<h} I(C_h;X_t)\). To compute the limit, let \(p_t(x)=\Pr(W_t=x)\) and \(A_h=\{W_{-h},\ldots,W_{-1}\}\). The conditional mean of the sign at lead \(t\) is \(m_t=\sum_{x\in A_h}p_t(x)\xi_x\). Its information gain is \(\E[m_t^2]/2+O(\E[m_t^4])\) by the expansion of the Bernoulli KL from a fair sign. Here \(\E[m_t^2]=\sum_xp_t(x)^2\Pr(x\in A_h)\) and the fourth moments sum to \(O(\log(2h))\), since \(\sum_x p_t(x)^2=\omega_{2t}\). Reflection gives \(\Pr(x\in A_h)=\Pr(W_h\ge |x|)+\Pr(W_h>|x|)\) for \(x\ne0\). At \(t/h\to u>0\), the distribution proportional to \(p_t(x)^2\) has Gaussian limit with variance \(u/4\) on the \(\sqrt h\) scale, while \(W_h/\sqrt h\Rightarrow\N(0,1/2)\). Using the local limit formula for \(p_t\) and the bound \(\omega_{2t}=O((t+1)^{-1/2})\), the sum divided by \(\sqrt h\) tends to
+\[
+ \frac{1}{\pi\sqrt{2\pi}}\int_0^1 u^{-1/2}\arctan\sqrt{2/u}\,\mathrm du
+ =\frac{\arctan\sqrt2+\log(3/2)/\sqrt2}{\pi\sqrt{\pi/2}}
+ \approx 0.31544 .
+\]
+Both limits concern oracle log-loss gains in nats per forecast window. They change with the horizon on the same process, even though its exact conditional law is described by one program.
+
 \section{Description length and forecast gains in the additive model}\label{app:coding}
 
 \subsection{Requential KL with a fixed or changing teacher}\label{app:req-calculation}

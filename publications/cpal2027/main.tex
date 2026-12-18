@@ -67,19 +67,20 @@ The prequential estimate of epiplexity, \(L_{\mathrm{preq}}(N)\), sums the log l
 
 \newpage
 \subsection{When prequential and requential estimates overstate epiplexity}
-Consider binary data that always equal one. With the sample size known, a fixed program describes this law. The forecaster tracks how many ones in a row it has seen. After observing a one it increases that count by one; after a zero it resets the count to zero. When the count is \(r\), the probability of observing zero is of order \(1/\sqrt{r+1}\) under the forecast. The teacher sees only ones, but it can generate a zero for the student.
 
 \begin{proposition}\label{prop:joint-divergence}
-Teacher and student both count consecutive ones, without weight averaging. At a reset the teacher copies the student and uses extra observations from the binary distribution to recover its pre-reset validation loss. Recovery generates no synthetic draws and incurs no KL charge. With geometrically spaced resets, the teacher uses at most a constant multiple of the number of student draws. For a strictly decreasing dyadic choice of the zero probabilities, if the runtime budget admits the fixed program for the law:
-\takeawaybox{\normalfont After \(N\) observations from the always-one data distribution, the prequential estimate of epiplexity is \(\Theta(\sqrt N)\). After the student trains on \(M\) synthetic draws from the teacher, one per update, the expected requential estimate of epiplexity (cumulative KL) is \(\Theta(M^{3/4})\). The data distribution's epiplexity is \(O(1)\).}
+Let the data always equal one, and let the runtime budget admit a fixed program that outputs this sequence. There is a single learning rule, used without weight averaging, for which:
+\takeawaybox{\normalfont The prequential estimate of epiplexity is \(\Theta(\sqrt N)\) after \(N\) observations from the data distribution. The expected requential estimate of epiplexity (cumulative KL) is \(\Theta(M^{3/4})\) after \(M\) synthetic draws from the teacher, one per student update. Epiplexity remains \(O(1)\).}
 \end{proposition}
 
-Appendix~\ref{app:proof-joint-divergence} proves the result and gives other rates. The counterexample applies to a specified training rule, rather than an optimal two-part code.
+\paragraph{Requential estimate.}
+Both forecasters count consecutive ones and reset the count on a zero. At count \(r\) they put a strictly decreasing dyadic probability of order \(1/\sqrt{r+1}\) on a zero. The teacher can sample zeros for the student despite training only on ones. A zero in the last \(\lfloor\sqrt t\rfloor\) draws occurs with probability bounded away from zero and leaves the student assigning at least order \(t^{-1/4}\) to a zero. Appendix~\ref{app:proof-joint-divergence} proves the bounds, including that geometrically spaced resets recover the previous loss with \(O(M)\) extra observations and no extra KL.
 
-\citet[Appendix~B.3, Equation~54]{finzi2026} derive the prequential growth rate for a power-law learning curve. The next result includes a correction for evaluating a different final model, for instance one with averaged weights, and compares the area with bounded epiplexity. Write \(L(n)\) for the expected fresh-window loss after \(n\) training windows and \(L_f(N)\) for the loss of the reported final model, averaged over runs.
+\paragraph{Prequential estimate.}
+On the same data the log loss declines as \(t^{-1/2}\). For a general power-law loss curve, the calculation of \citet[Appendix~B.3, Equation~54]{finzi2026} gains one term when the reported final forecaster differs from the last iterate.
 
 \begin{theorem}\label{thm:growth}
-For independent windows, suppose \(S_{T_N}=O(1)\) for the same discrete observations scored by the learner and \(L(n)=L_\infty+a n^{-\alpha}+o(n^{-\alpha})\), where \(a>0\) and \(0<\alpha<1\). Then
+For independent windows, let \(L(n)\) be the expected fresh-window loss after \(n\) training windows and \(L_f(N)\) the expected loss of the reported final forecaster. If \(S_{T_N}=O(1)\) and \(L(n)=L_\infty+a n^{-\alpha}+o(n^{-\alpha})\) with \(a>0\) and \(0<\alpha<1\), then
 \begin{equation}
  \E L_{\mathrm{preq}}(N)-S_{T_N}
  =\frac{a\alpha}{1-\alpha}N^{1-\alpha}
@@ -89,7 +90,12 @@ For independent windows, suppose \(S_{T_N}=O(1)\) for the same discrete observat
 In particular the difference diverges if \(L_f(N)-L(N)=o(N^{-\alpha})\).
 \end{theorem}
 
-Appendix~\ref{app:proof-growth} proves the rate, and Appendix~\ref{app:rolling-example} constructs a fixed finite conditional law for which a learner using only the most recent \(\lfloor n^\alpha\rfloor\) windows realizes it.
+Appendix~\ref{app:proof-growth} proves the rate. Appendix~\ref{app:rolling-example} gives a finite conditional law where it holds.
+
+\paragraph{A stochastic forecast.}
+In a fixed one-step process, each observation copies one bit and adds a fresh fair bit. Forecasters that predict the fresh bit by its running frequency converge to the true conditional law.
+\takeawaybox{On this fixed process, the prequential estimate divided by \(\log N\) and the requential estimate divided by \(\log M\) converge in \(L^1\) to \(1/2\) and \(1\), respectively. Conditional epiplexity stays bounded.}
+There are no resets or weight averaging. The requential limit holds for both cumulative KL and the sampled log ratios. With update weights \(t^{-1/2}\), the expected prequential estimate instead grows as \(\sqrt N/4\), while about \(16\%\) of runs have a negative estimate in the limit. Appendix~\ref{app:stochastic-estimates} proves both statements.
 
 \section{The predictive value of a model description}\label{sec:value}
 
