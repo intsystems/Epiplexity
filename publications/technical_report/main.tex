@@ -400,9 +400,8 @@ shows how to supply two separate arrays and record their hashes. The CLI
 requires an entry in \path{GENERATORS}.
 
 \subsection{Adding an estimator}
-An estimator implements \path{run(model, generator, spec, config, out_dir)}
-and returns JSON-compatible fields with named units. This example reports
-the prequential run's final reference loss:
+An estimator's \path{run} method returns JSON-compatible fields with named
+units. This example reports the final reference loss from a prequential run:
 \begin{lstlisting}[language=Python]
 from episynth.estimators import build, register
 
@@ -412,11 +411,11 @@ class EndpointNLL:
         r = build("prequential").run(model, source, spec, config, out)
         return {"bits_per_window": r["data_part_bits"] / r["n_windows"]}
 \end{lstlisting}
-Import the new estimator before calling \path{build}. The repository explains
-\repolink{doc/source/extending.rst}{how to register an estimator for the CLI}.
+Import the estimator before calling \path{build}. See the
+\repolink{doc/source/extending.rst}{CLI registration instructions}.
 
 \section{Application to synthetic pretraining}\label{sec:case}
-\repolink{publications/cpal2027/main.pdf}{\emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}}
+\emph{Can Epiplexity Guide Synthetic Data Selection for Time Series Forecasting?}~\cite{episynthcpal2026}
 was submitted to CPAL 2027. The study trains separate Moirai models on data
 from eleven synthetic generators at two training-window counts and evaluates
 their forecasts on 55 short-horizon GIFT-Eval tasks~\cite{aksu2024}.

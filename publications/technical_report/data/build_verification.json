@@ -2,12 +2,12 @@
   "pages": 7,
   "max_pages": 8,
   "includes_bibliography_and_appendix": true,
-  "bibliography_entries": 5,
+  "bibliography_entries": 6,
   "unresolved_references": false,
   "overfull_boxes": false,
   "sha256": {
-    "main.pdf": "8f1788401ccbac51063d7a120e8436bd0c81d66c6f9a405ab78990d6ab4c3e08",
-    "main.tex": "7366c624ee5210c2c28412af5b62368e3eef04ae8bfd24c10ca93efeae89dd81",
-    "references.bib": "f6836a098b819694cdb910f2f200005329e6f64847b1289cf55aa139214e187b"
+    "main.pdf": "70de4eaafadda00665179dd00ff9cf88b4920dc762f7849e755cb9eb97914d07",
+    "main.tex": "e88f2d381af4703e3d56bcd2c13ae449568679e86060a0aa56c0f091b3c7d855",
+    "references.bib": "2bcec6873a47acdaee284b5ccf2f9bf03d75940bab2b25fa7126a87ea22ac80a"
   }
 }
