@@ -46,7 +46,7 @@ def plot(source, output):
     titles = ["Prequential area", "Requential KL", "Relative CRPS"]
     unit = {
         (0, 0): ("log", (8, 155), [10, 30, 100], "Million nats (log scale)"),
-        (0, 1): ("linear", (5.5, 9.6), [6, 7, 8, 9], "Million nats"),
+        (0, 1): ("log", (5.5, 9.6), [6, 7, 8, 9], "Million nats (log scale)"),
         (1, 0): ("log", (29, 2500), [30, 100, 300, 1000], "Million nats (log scale)"),
         (1, 1): ("log", (5.5, 155), [6, 15, 40, 100], "Million nats (log scale)"),
     }
@@ -66,7 +66,7 @@ def plot(source, output):
             if col < 2:
                 scale, lim, ticks, label = unit[row, col]
             else:
-                scale, lim, ticks, label = "linear", (.59, 2.02), [.6, 1., 1.4, 1.8], "Lower is better"
+                scale, lim, ticks, label = "linear", (.59, 2.06), [.6, 1., 1.4, 1.8, 2.], "Lower is better"
                 ax.axvline(1., color="#7d8893", lw=.8, ls=(0, (3, 2)))
             ax.set_xscale(scale)
             ax.set_xlim(lim)

@@ -200,6 +200,10 @@ def plot_labels(fig, ax, method, column, values, font, mark_radii):
         for cx,cy in proposals:
             cx = float(np.clip(cx, bound[0]+w/2, bound[2]-w/2))
             cy = float(np.clip(cy, bound[1]+h/2, bound[3]-h/2))
+            if method == "v-information" and column == 0 and key == "arima":
+                # Do not put this low-CRPS label next to the high-CRPS point.
+                if cy > y + 40 or np.hypot(cx-x, cy-y) > 63:
+                    continue
             dedup = round(cx,1),round(cy,1)
             if dedup in seen:
                 continue
@@ -233,13 +237,20 @@ def plot_labels(fig, ax, method, column, values, font, mark_radii):
 
     def paired(i,j,u,v):
         wipe = area_overlap(u.rect,v.rect)>1e-9
+        if method == "v-information" and {names[i], names[j]} == {"fBm", "TSI"}:
+            expanded = (u.rect[0]-2.0,u.rect[1],u.rect[2]+2.0,u.rect[3])
+            wipe = wipe or area_overlap(expanded, v.rect) > 1e-9
         hits = enters(pts[i],u.end,v.rect) or enters(pts[j],v.end,u.rect)
         crossed = cross(pts[i],u.end,pts[j],v.end)
         return 2000 * (wipe or hits or crossed)
 
     best, best_score = None, np.inf
-    for rep in range(26):
+    for rep in range(78 if (method, column) == ("v-information", 0) else 26):
         order = np.argsort(-(crowding + (0 if rep==0 else rng.normal(0,.84,m))))
+        if (method, column) == ("v-information", 0):
+            arima = names.index("ARIMA")
+            if rep % 3 == 1:
+                order = [arima] + [i for i in order if i != arima]
         chosen, loss = {}, 0.0
         for i in order:
             def cost(q):

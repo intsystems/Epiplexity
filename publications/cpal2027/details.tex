@@ -112,9 +112,9 @@ Let \(X_j=(B_j,B_{j+1})\) for independent fair bits \(B_j\) indexed by \(j\in\ma
 
 Write \(p_u(e)=(1+e\beta(u))/2\) for signs \(e\in\{-1,1\}\), where \(\beta\) clips to \([-3/4,3/4]\). Let \(d(u,v)=\KL(p_u\Vert p_v)\). Start the teacher and student at \(U_0=V_0=0\). At step \(t\), the teacher and student predict \(p_U,p_V\), with \(U=U_{t-1}\) and \(V=V_{t-1}\). Draw the fair sign \(e_t\) and, independently conditional on the past, the synthetic sign \(\tilde e_t\sim p_U\). Update \(U_t=(1-g_t)U+g_t e_t\) and \(V_t=(1-g_t)V+g_t\tilde e_t\), where \(g_t=1/t\) unless specified. The real-data forecaster \(U_t\) also supplies the prequential losses.
 
-For \(g_t=1/t\), the fourth moments of both states are \(O(t^{-2})\): this follows for \(U_t\) by expanding the fourth moment of the mean of fair signs. For \(V_t=t^{-1}\sum_{i\le t}\tilde e_i\), write \(\tilde e_i=\beta(U_{i-1})+f_i\) with bounded martingale differences \(f_i\). Their sum has fourth moment \(O(t^2)\) by the bounded-difference inequality, and \(\sum_{i\le t}\|\beta(U_{i-1})\|_4=O(\sqrt t)\). Thus both forecasts approach the true conditional law. The KL expansion \(d(u,v)=(u-v)^2/2+O(u^4+v^4)\) holds uniformly on \([-1,1]^2\).
+For \(g_t=1/t\), the fourth moments of both states are \(O(t^{-2})\): this follows for \(U_t\) by expanding the fourth moment of the mean of fair signs. For \(V_t=t^{-1}\sum_{i\le t}\tilde e_i\), write \(\tilde e_i=\beta(U_{i-1})+f_i\) with bounded martingale differences \(f_i\). Their sum has fourth moment \(O(t^2)\) by the bounded-difference inequality, and \(\sum_{i\le t}\|\beta(U_{i-1})\|_4=O(\sqrt t)\), where \(\|Z\|_4=(\E|Z|^4)^{1/4}\). Thus both forecasts approach the true conditional law. The KL expansion \(d(u,v)=(u-v)^2/2+O(u^4+v^4)\) holds uniformly on \([-1,1]^2\).
 
-Put \(\rho=1-1/t\) and \(H_n=\sum_{t\le n}1/t\). Since \(e_t^2=\tilde e_t^2=1\), the difference of \(t(U_t^2+V_t^2)\) and \((t-1)(U^2+V^2)\) is
+Put \(\rho=1-1/t\) and \(H_n=\sum_{t\le n}1/t\). Since \(e_t^2=\tilde e_t^2=1\), subtracting \((t-1)(U^2+V^2)\) from \(t(U_t^2+V_t^2)\) gives
 \[
  2/t-\rho(U-V)^2+2\rho\{Ue_t+Vf_t+V(\beta(U)-U)\}.
 \]
@@ -220,7 +220,7 @@ Fix a lag $\ell$, a magnitude $0<a<1$, and $s\in\{-1,+1\}$. Start with $\ell$ in
  \varepsilon_{t+\ell}\overset{\mathrm{iid}}{\sim}\N(0,1).
  \label{eq:ar}
 \end{equation}
-At step \(i\) the learner reads the single-observation input \(x_i=X_i\) and output \(y_i=X_{i+\ell}\) on the same trajectory. The conditional mean is \(sa x_i\). Pairs whose indices are in the same residue class modulo \(\ell\) can share observations and are dependent. The pathwise score equality does not use the independence assumption in Appendix~\ref{app:proof-growth}.
+At step \(i\) the learner reads the single-observation input \(x_i=X_i\) and output \(y_i=X_{i+\ell}\) on the same trajectory. The conditional mean is \(sa x_i\). Pairs whose indices are in the same residue class modulo \(\ell\) can share observations and are dependent. The pathwise score equality does not use the independence assumption in Theorem~\ref{thm:growth}.
 
 Starting from a trajectory with $s=+1$, multiply each observation by $d_t=(-1)^{\lfloor(t-1)/\ell\rfloor}$. This negates every other block of $\ell$ observations. Since $d_{t+\ell}=-d_t$, the transformed series obeys \eqref{eq:ar} with $s=-1$ and independent standard normal innovations. Each training pair becomes $(d_ix_i,-d_i y_i)$.
 
@@ -305,13 +305,13 @@ Waveform & Mixtures of sawtooth, square and triangular waves with optional modul
 The transformer has six layers of width 384 and a patch length of 32. It predicts a mixture of Student-\(t\), Gaussian and log-normal densities at each future position. The likelihood factors over these positions. The Gaussian component has standard deviation \(10^{-3}\) in normalized coordinates. Synthetic training and held-out evaluation perturb the history and future independently with centered uniform noise of width \(10^{-3}\sqrt{\widehat{\mathrm{Var}}(C)+10^{-5}}\) in the original units, with \(C\) the original history. GIFT-Eval observations receive no such perturbation.
 
 \paragraph{Optimization.}
-We use AdamW with learning rate \(10^{-3}\) after 200 warmup steps, weight decay 0.1, moment parameters \((0.9,0.98)\), numerical stabilizer \(10^{-6}\) and gradient norm clipping at one. We train in bfloat16 with initialization seed zero. A batch contains 1,024 windows. The short run takes 1,953 steps and the long run 39,062. The time constant of the exponential weight average is two percent of the number of steps in each run. We measure the loss of the averaged weights on 100,000 held-out windows per generator. The early decline in Table~\ref{tab:early} uses the difference between the losses at steps 976 and 1,953.
+We use AdamW with linear warmup over 200 steps to a constant learning rate of \(10^{-3}\), weight decay 0.1, moment parameters \((0.9,0.98)\), numerical stabilizer \(10^{-6}\) and gradient norm clipping at one. The primary comparison trains in bfloat16 with initialization seed zero. A batch contains 1,024 windows. The short run takes 1,953 steps and the long run 39,062. The time constant of the exponential weight average is two percent of the number of steps in each run. We measure the loss of the averaged weights on 100,000 held-out windows per generator. The early decline in Table~\ref{tab:early} uses the difference between the losses at steps 976 and 1,953.
 
 \paragraph{Batched prequential area.}
 In Equation~\eqref{eq:batched-area}, each batch contributes \(Bh\,\bar\ell_b\), with \(B=1024\), \(h=64\), and \(\bar\ell_b\) the logged mean loss per future observation before the update. The final loss per window is likewise \(h\) times the held-out mean per observation. This is the area computed from the training and validation logs, in nats.
 
 \paragraph{Requential KL and teacher recovery.}
-The teacher trains on generator windows. On joint updates the student uses futures sampled from the teacher for the same histories; both pre-update predictions are scored with EMA weights. Following the projection procedure of \citet[Appendix C.3]{qiu2026}, let \(V(\theta)\) denote teacher EMA validation log loss. At scheduled student steps \(t=100,150,225,\ldots\), with \(t_{\mathrm{next}}=\operatorname{round}(1.5t)\), we record \(V_{\mathrm{old}}\), copy the student's weights, EMA and optimizer state to the teacher, and train the teacher alone. Joint updates resume at the first recovery checkpoint with \(V(\theta)\le V_{\mathrm{old}}\), unless the budget ends first. With \(B=1024\), \(M=B\,(\text{number of student updates})\) is the teacher budget of \(1{,}999{,}872\) windows minus all teacher-only windows. Thus the total \(\widehat K_{\mathrm{req}}(M)\) excludes recovery draws and message overhead. The archived comparison records the teacher budget and KL totals, but does not contain the realized \(M\) per generator; it does not establish a common student budget. We report totals in nats.
+The teacher trains on generator windows. On joint updates, we sample futures from the teacher's pre-update EMA prediction for the same histories. Both log densities are evaluated with pre-update EMA weights. Following the projection procedure of \citet[Appendix C.3]{qiu2026}, let \(V(\theta)\) denote teacher EMA validation log loss. At scheduled student steps \(t=100,150,225,\ldots\), with \(t_{\mathrm{next}}=\operatorname{round}(1.5t)\), we record \(V_{\mathrm{old}}\), copy the student's weights, EMA and optimizer state to the teacher, and train the teacher alone. Joint updates resume at the first recovery checkpoint with \(V(\theta)\le V_{\mathrm{old}}\), unless the budget ends first. With \(B=1024\) windows per batch and \(J\) student updates, the student sees \(M=BJ\) windows. The other teacher windows are used for recovery. The total \(\widehat K_{\mathrm{req}}(M)\) excludes recovery draws and message overhead. The original archive gives totals at \(1{,}999{,}872\) teacher windows but does not record realized \(M\) per generator. Appendix~\ref{app:seed-replication} reports student counts for the replication. We report totals in nats.
 
 \paragraph{Forecast scores.}
 For each task, we average predictive log loss in the original units over observed forecast positions in windows with a finite positive seasonal scale. For a target \(y\) and predictive draws \(z_1,\ldots,z_S\), the empirical CRPS is
@@ -321,14 +321,14 @@ For each task, we average predictive log loss in the original units over observe
 The evaluator defaults to \(S=100\); the archived task summaries do not store this setting. Each score is divided by the mean absolute seasonal difference in the observed history (lag one when the seasonal lag is unavailable); we average these scaled scores over retained observations. Relative CRPS divides the resulting task score by that of the seasonal na\"ive forecast, which repeats the most recent cycle. The public GIFT-Eval leaderboard uses a quantile approximation; comparisons here use our evaluator throughout.
 
 \paragraph{Predictive \(\mathcal V\)-information.}
-At each of the two budgets we fit one model per generator with access to the history and another without it. For each pair, the budget applies to each fit, and the models share initialization, training windows and fixed normalization estimated from training data. We select each predictor by minimum validation log loss among its eligible checkpoints. The conditional predictor can also select the best unconditional checkpoint, in which case the paired test gain is exactly zero; a tie favors the unconditional predictor. We retain negative test gains when the selected conditional model performs worse on the paired test set. We measure the mean log-likelihood gain from the history in nats per window on 100,000 paired test windows. This estimates predictive \(\mathcal V\)-information \citep{xu2020} for the specified forecasting family. Matching the fits controls training conditions, but unequal optimization errors can bias the loss difference in either direction. Both this estimate and requential KL come from separate fits on simulated data. We compare them with the GIFT-Eval scores of the original pretrained forecasters at the matching generator, budget and initialization.
+In the original cohort, we fit one model with access to the history and one without it for each generator, budget and initialization. This includes a separate pair for Waveform's second 40M initialization. Within each pair, the models share initial weights, training windows and normalization fitted on training data. We select each predictor by minimum validation log loss among its eligible checkpoints. The conditional predictor can also select the best unconditional checkpoint, in which case the paired test gain is exactly zero; a tie favors the unconditional predictor. We retain negative test gains when the selected conditional model performs worse on the paired test set. We measure the mean log-likelihood gain from the history in nats per window on 100,000 paired test windows. This estimates predictive \(\mathcal V\)-information \citep{xu2020} for the specified forecasting family. Matching the fits controls training conditions, but unequal optimization errors can bias the loss difference in either direction. Both this estimate and requential KL come from separate fits on simulated data. We compare them with the GIFT-Eval scores of the original pretrained forecasters at the matching generator, budget and initialization.
 
 
 \section{Generator selection in the original runs}
 \label{app:selection}
 
 \paragraph{Information measures and selection.}
-Table~\ref{tab:source-measures} correlates each information measure with the negative of the aggregate CRPS ratio, so positive values mean better agreement. The bootstrap uses 10,000 resamples of the eleven generator-level pairs of information estimates and forecast scores. These intervals do not account for variation across training runs or model architectures. All fixed-budget associations use lower relative CRPS as better: larger information scores and smaller distances represent higher preferences. To compute a within-task mean we first correlate across generators within each task, then average over the 55 tasks.
+Table~\ref{tab:source-measures} correlates each information measure with the negative of the aggregate CRPS ratio, so positive values mean better agreement. The bootstrap uses 10,000 resamples of the eleven generator-level pairs of information estimates and forecast scores. These intervals do not account for variation across training runs or model architectures. Larger information scores and smaller distances put a generator higher in the ranking. Lower relative CRPS means better forecasts. To compute a within-task mean we first correlate across generators within each task, then average over the 55 tasks.
 
 \begin{samepage}
 \paragraph{Sensitivity to one generator.}
@@ -340,7 +340,7 @@ The Top 3 columns in Table~\ref{tab:choices} check whether a shortlist contains 
 \begin{table}[htbp]
 \centering\small
 \caption{\textbf{Information measures and fixed-budget GIFT-Eval performance.}
-Aggregate and mean within-task Spearman correlations with better CRPS. Positive correlations indicate that higher estimates accompany lower CRPS ratios.}
+Aggregate and mean within-task Spearman correlations with better CRPS. Positive correlations pair higher estimates with lower CRPS ratios. The requential budget counts teacher windows, without matching student counts.}
 \label{tab:source-measures}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr}
 \toprule
@@ -390,7 +390,7 @@ The middle columns are mean correlations over the 55 tasks. The last column give
 \label{tab:distance-controls}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr}
 \toprule
-Measure & Windows & Matched & Control & Difference & 95\% interval\\
+Measure & Windows & Matched & Mismatched & Difference & 95\% interval\\
 \midrule
 \tabledata{data/similarity-rows}
 \bottomrule
@@ -446,7 +446,7 @@ Requential KL, short run & 0.864 & 0.089 & $-0.060$ \\
 Decline in held-out loss, short run & 0.955 & 0.067 & $-0.024$ \\
 Predictive \(\mathcal V\)-information, short run & 0.155 & $-0.143$ & $-0.219$ \\
 \midrule
-Increase in area between runs & 0.955 & 0.059 & $-0.026$ \\
+Area increase (uses both runs) & 0.955 & 0.059 & $-0.026$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -459,7 +459,7 @@ The early prequential and requential estimates have Spearman correlation \(0.945
 Longer training on the regime-switching Ornstein--Uhlenbeck generator improves daily and weekly forecasts of the Saugeen River's flow, but worsens monthly forecasts by both scores. The tasks can differ in horizon and evaluation period as well as frequency. The two training runs also differ in optimizer steps and weight averaging.
 
 
-Grouping tasks by the dataset identifier before the first slash gives fifteen datasets with multiple frequencies, covering 42 of the 55 tasks. The remaining tasks enter Figure~\ref{fig:progress} and both tables above. For each of the 165 combinations in Figure~\ref{fig:freq}, we compare the largest and smallest log loss gains. Of these combinations, 79 have an improvement and a deterioration both larger than \(0.01\) nats in magnitude; 36 do at the \(0.05\)-nat threshold.
+Grouping tasks by the dataset identifier before the first slash gives fifteen datasets with multiple frequencies, covering 42 of the 55 tasks. All 55 tasks enter Figure~\ref{fig:progress} and Tables~\ref{tab:all} and~\ref{tab:early}. For each of the 165 combinations in Figure~\ref{fig:freq}, we compare the largest and smallest log loss gains. Of these combinations, 79 have an improvement and a deterioration both larger than \(0.01\) nats in magnitude; 36 do at the \(0.05\)-nat threshold.
 
 \paragraph{Use of AI tools.}
 An AI assistant helped derive the finite-class area identity, the rolling-window calculation, the stochastic coding examples and the bounds for permutations of training savings. It also helped design the comparisons across training budgets and frequencies, implement the analysis of recorded experiments, prepare figures and draft the manuscript. It also assisted with the fixed-budget selection analysis and with revising the text.
@@ -477,7 +477,7 @@ An AI assistant helped derive the finite-class area identity, the rolling-window
 \caption{\textbf{Example inputs for synthetic pretraining and real forecasting.}
 (a) Five 192-point draws per generator (seeds 12--16).
 TSI at seed 13 is constant.
-(b) Last 192 pre-forecast history positions for one series in each of
+(b) Representative real histories: the last 192 pre-forecast positions for one series in each of
 fifteen short-horizon GIFT-Eval configurations. Sampling intervals appear
 under dataset names; gaps indicate missing values.
 All panels show original values with independent vertical scales, not forecasts or scores.}
@@ -487,11 +487,16 @@ All panels show original values with independent vertical scales, not forecasts 
 \clearpage
 \section{Replication across initializations}\label{app:seed-replication}
 
-We trained each of eleven generators at \(1{,}999{,}872\) and \(39{,}999{,}488\) windows with initialization seeds 0, 1, and 2, starting each budget from the initial weights. Within a generator and budget, the training-window seeds and the runtime and forecast random-number seeds were fixed across initializations. We compute the batched prequential area from the raw pre-update losses and the final EMA model's mean loss on \(100{,}000\) held-out windows (Equation~\ref{eq:batched-area}). The raw-endpoint variant changes only the subtracted final loss. The final EMA model is evaluated with 100 forecast draws per prediction on 55 short-horizon GIFT-Eval tasks. We report the geometric mean CRPS ratio to seasonal na\"ive.
+We train at \(1{,}999{,}872\) and \(39{,}999{,}488\) windows with seeds 0, 1 and 2, holding the training-window, runtime and forecast random-number seeds fixed across initializations for each generator and budget. The prequential area uses raw pre-update losses and final EMA loss on \(100{,}000\) held-out windows (Equation~\ref{eq:batched-area}). Final EMA forecasts use 100 draws on 55 short-horizon GIFT-Eval tasks. At 40M, Waveform's relative CRPS is 0.960, 0.864 and 1.121, versus 1.373 and 0.972 for the separate original runs (Figure~\ref{fig:downstream-scores}). The experiments do not isolate the cause of the differences.
 
-We paired requential KL totals from separate runs by generator, teacher budget, and initialization seed and verified identical initial-weight hashes for each pair. The number of student windows ranged from \(888{,}832\) to \(1{,}201{,}152\) at 2M teacher windows and from \(8{,}865{,}792\) to \(28{,}722{,}176\) at 40M, because recovery updates only the teacher. We average scores and CRPS ratios separately across initializations for each generator, then correlate scores with negative relative CRPS. Brackets give 95\% percentile intervals from 10,000 resamples of the eleven generator-level pairs. The replication does not re-estimate predictive \(\mathcal V\)-information or the per-task selection analyses.
+We paired requential KL totals from separate runs by generator, teacher budget, and initialization seed and verified identical initial-weight hashes for each pair. The number of student windows ranged from \(888{,}832\) to \(1{,}201{,}152\) at 2M teacher windows and from \(8{,}865{,}792\) to \(28{,}722{,}176\) at 40M, because recovery updates only the teacher. We average scores and CRPS ratios separately across initializations for each generator (Table~\ref{tab:seed-correlations}). The replication does not re-estimate predictive \(\mathcal V\)-information or the per-task selection analyses.
 
-\begin{center}\small
+Holding forecast scores fixed and using the raw endpoint for prequential area gives correlations of \(-0.055\) and \(-0.118\) at 2M and 40M. In a post hoc check excluding Chaotic, the EMA prequential correlations are \(0.200\) and \(0.176\); the requential KL correlations are \(0.055\) and \(0.285\).
+
+\begin{table}[!ht]
+\centering\small
+\caption{Spearman correlations of seed-averaged scores with negative relative CRPS. Brackets give 95\% percentile intervals from 10,000 resamples of the eleven generator-level pairs. For requential KL, the budget counts teacher windows; student counts vary.}
+\label{tab:seed-correlations}
 \begin{tabular}{lcc}
 \toprule
 Score & 2M windows & 40M windows \\
@@ -500,11 +505,11 @@ Prequential area (EMA) & \(-0.064\;[-0.723,\,0.608]\) & \(-0.118\;[-0.775,\,0.77
 Requential KL & \(-0.191\;[-0.829,\,0.627]\) & \(-0.036\;[-0.732,\,0.875]\) \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=.94\linewidth]{figures/replication.pdf}
-\caption{\textbf{Replication across three initializations.} Each generator row shows the three runs at the indicated budget. The columns show prequential area of the EMA endpoint, requential KL at the corresponding teacher budget, and geometric mean relative CRPS on 55 real-data tasks. The dashed line marks seasonal na\"ive. Generator order follows mean 40M prequential area.}
+\caption{\textbf{Replication across three initializations.} The columns show prequential area with an EMA endpoint, requential KL, and geometric mean relative CRPS on 55 real-data tasks. For requential KL, the window budgets apply to teachers; student counts vary by generator and seed. The dashed line marks seasonal na\"ive. Rows follow mean 40M prequential area.}
 \label{fig:replication}
 \end{figure}

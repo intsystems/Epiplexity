@@ -47,7 +47,7 @@ We compare eleven generators at matched budgets on GIFT-Eval and test whether si
 \setlength{\parsep}{0pt}
 \item Across eleven generators, the three information scores give limited guidance on GIFT-Eval. In a separate three-seed replication, maximizing the prequential estimate selects a generator that loses to seasonal na\"ive at both budgets for every seed.
 \item Similarity to real histories tracks accuracy within tasks. At 40M, cross-family validation selects KernelSynth in every fold and gives lower relative CRPS than selecting by similarity.
-\item We identify two distinct limits: both coding estimates can diverge on constant data with bounded epiplexity, and even identical learning curves or information scores can coexist with different forecast errors on the same evaluation series.
+\item Both coding estimates can diverge despite bounded epiplexity, even for predictors converging to the true conditional law. Identical learning curves or information scores can coexist with different forecast errors on the same evaluation series.
 \end{enumerate}
 
 \section{Related work}
@@ -86,7 +86,7 @@ For independent windows, let \(L(n)\) be the expected fresh-window loss after \(
    +N\{L(N)-L_f(N)\}+o(N^{1-\alpha}).
  \label{eq:growth}
 \end{equation}
-Writing \(\Delta_N=L_f(N)-L(N)\), the normalized gap has lower limit \(a\alpha/(1-\alpha)-\limsup_{N\to\infty} N^\alpha\Delta_N\). The gap therefore tends to \(+\infty\) if \(\limsup_{N\to\infty} N^\alpha\Delta_N<a\alpha/(1-\alpha)\).
+Writing \(\Delta_N=L_f(N)-L(N)\), the normalized gap \((\E L_{\mathrm{preq}}(N)-S_{T_N})/N^{1-\alpha}\) has lower limit \(a\alpha/(1-\alpha)-\limsup_{N\to\infty} N^\alpha\Delta_N\). The gap therefore tends to \(+\infty\) if \(\limsup_{N\to\infty} N^\alpha\Delta_N<a\alpha/(1-\alpha)\).
 \end{theorem}
 
 A final predictor that lowers expected loss adds to the gap. With the training losses held fixed, using EMA in our experiment adds \(N\) times its measured held-out loss improvement to the estimate. Appendix~\ref{app:proof-growth} proves the rate; Appendix~\ref{app:rolling-example} gives a finite example.
@@ -94,9 +94,9 @@ A final predictor that lowers expected loss adds to the gap. With the training l
 \paragraph{A stochastic forecast.}
 In a fixed one-step process, each observation copies one bit and adds a fresh fair bit. Forecasters that predict the fresh bit by its running frequency converge to the true conditional law.
 On this fixed process, the prequential estimate divided by \(\log N\) and the requential estimate divided by \(\log M\) converge in \(L^1\) to \(1/2\) and \(1\), respectively. Conditional epiplexity stays bounded.
-There are no resets or weight averaging. The requential limit holds for both cumulative KL and the sampled log ratios. With update weights \(t^{-1/2}\), the expected prequential estimate instead grows as \(\sqrt N/4\), while about \(16\%\) of runs have a negative estimate in the limit. Appendix~\ref{app:stochastic-estimates} proves both statements.
+There are no resets or weight averaging. The requential limit holds for both cumulative KL and the sampled log ratios. With update weights \(t^{-1/2}\), the expected prequential estimate instead grows as \(\sqrt N/4\), while about \(16\%\) of runs have a negative estimate in the limit. Appendix~\ref{app:stochastic-estimates} gives the proofs. Oracle predictive \(\mathcal V\)-information can change while both coding estimates stay the same (Appendix~\ref{app:proof-joint-divergence}), or grow with the forecast horizon while a fixed program describes the conditional law (Appendix~\ref{app:predictive-horizon}).
 
-\takeawaybox{Even on data consisting entirely of ones, prequential and requential estimates can grow without bound while epiplexity stays bounded. A high coding estimate can reflect how a forecaster learned, even when the data have a short description.}
+\takeawaybox{Both coding estimates can grow without bound even as forecasts converge to the true conditional law and epiplexity stays bounded. In our stochastic example, changing the learning rule can even make some prequential estimates negative on the same data.}
 
 \section{The predictive value of a model description}\label{sec:value}
 
@@ -190,7 +190,7 @@ The proof is deferred to Appendix~\ref{app:proof-transfer}.
 
 The same ordering is optimal for CRPS if the additive terms are jointly Gaussian under \(Q\) and all forecasts use variance \(\sigma^2\) (Appendix~\ref{app:crps}).
 
-\takeawaybox{Even under optimal coding, a learning curve can reveal description cost without revealing which patterns were learned. When the distribution of histories changes, models with the same pretraining curve can differ in forecast accuracy.}
+\takeawaybox{In the additive model, the same pretraining loss curve can accompany the largest or smallest forecast gains from learning a fixed number of terms. What matters for transfer is which patterns the forecaster learns and how much they help on the evaluation series.}
 
 \subsection{Opposite lag dependence with the same information measures}
 \label{sec:temporal}
@@ -201,7 +201,7 @@ Negating every other block of \(\ell\) observations exchanges the two processes.
 
 For these inputs, using the negative coefficient on the positive-coefficient process raises expected log loss by \(2a^2/(1-a^2)\) nats per forecast.
 
-\takeawaybox{Under symmetric learning rules, processes with opposite lag dependence can agree on both coding estimates and predictive V-information. A forecast based on negative dependence incurs higher log loss on the positive-dependence process; check which relationship holds before transferring.}
+\takeawaybox{Under symmetric learning rules, processes with opposite lag correlations can have the same prequential estimate, requential KL and predictive V-information. Yet a forecaster optimized for one process can incur higher log loss on the other.}
 
 Histories longer than \(\ell\) can contain observed lag-\(\ell\) pairs that help infer the sign. Appendix~\ref{app:proof-sign-penalty} quantifies this for rules that choose between the two forecasts.
 
@@ -209,10 +209,10 @@ Histories longer than \(\ell\) can contain observed lag-\(\ell\) pairs that help
 \label{sec:experiments}
 
 \paragraph{Training and evaluation.}
-We use the eleven synthetic generators studied by \citet{nagpal2026}, including randomly composed Gaussian-process kernels (KernelSynth), chaotic trajectories and an Ornstein--Uhlenbeck process with regime switches. We fit the same Moirai-Small variant \citep{woo2024} at two and forty million training windows (2M and 40M). In the original cohort the budgets share initial weights and early examples; only Waveform at 40M has a second initialization. We evaluate the averaged weights without fine-tuning on 55 GIFT-Eval tasks \citep{aksu2024}, each specifying a dataset, frequency and short forecast horizon. Relative CRPS is the ratio of continuous ranked probability scores \citep{gneiting2007} to a seasonal na\"ive forecast (Appendix~\ref{app:details}).
+We use the eleven synthetic generators studied by \citet{nagpal2026}, including randomly composed Gaussian-process kernels (KernelSynth), chaotic trajectories and an Ornstein--Uhlenbeck process with regime switches. We fit the same Moirai-Small variant \citep{woo2024} at two and forty million training windows (2M and 40M). We compare the original seed-zero runs (plus a second 40M Waveform initialization) with a separate three-seed replication. The original budgets share initial weights and early examples. We evaluate the averaged weights without fine-tuning on 55 GIFT-Eval tasks \citep{aksu2024}, each specifying a dataset, frequency and short forecast horizon. Relative CRPS divides the model's continuous ranked probability score \citep{gneiting2007} by the seasonal na\"ive forecast's score (Appendix~\ref{app:details}).
 
 \paragraph{Scores for choosing a generator.}
-We compute the prequential estimate from the forecaster evaluated on real series. Predictive \(\mathcal V\)-information uses separate fits at matched budgets. Requential KL uses separate teacher and student runs, at 2M teacher windows in the original cohort and at both budgets in the replication. Teacher recovery does not update the student. For 5-NN distance, we map real histories before forecasting and equally long synthetic windows to 22 catch22 summaries \citep{lubba2019catch22}, then average the distance to the fifth-nearest synthetic window (Figure~\ref{fig:similarity-method}). We also compare feature distributions by Gaussian maximum mean discrepancy (MMD) \citep{gretton2012mmd}. Cross-family validation selects the generator with the lowest mean log relative CRPS outside the evaluated dataset family.
+We compute prequential area from the forecasters evaluated on GIFT-Eval. Predictive \(\mathcal V\)-information uses separate matched fits. Requential KL uses 2M teacher windows in the original cohort and both budgets in the replication; student counts can vary because only the teacher updates during recovery. For 5-NN distance, we map pre-forecast histories and equally long synthetic windows to 22 catch22 summaries \citep{lubba2019catch22} and average fifth-neighbor distances (Figure~\ref{fig:similarity-method}). We also compare feature distributions by Gaussian maximum mean discrepancy (MMD) \citep{gretton2012mmd}. Cross-family validation selects by lowest mean log relative CRPS on other dataset families.
 
 \begin{figure}[!ht]
 \centering
@@ -227,24 +227,24 @@ We compute the prequential estimate from the forecaster evaluated on real series
 \centering
 \includegraphics[width=.92\linewidth]{figures/downstream-scores.pdf}
 \caption{\textbf{Information measures and zero-shot forecasts in the original cohort.}
-Each point pairs a score on simulated data with geometric mean relative CRPS across 55 GIFT-Eval tasks for the same generator, budget and seed. Circles show seed 0; the diamond shows the 40M Waveform repeat. Its prequential area is nearly unchanged, but the two forecasts fall on opposite sides of the seasonal na\"ive reference. The panel for requential KL uses the original 2M teacher runs and excludes message overhead. The separate replication includes both budgets (Appendix~\ref{app:seed-replication}).}
+Each point pairs a simulated-data score with geometric mean relative CRPS across 55 GIFT-Eval tasks for the same generator, budget and seed. Circles show seed 0. Diamonds show the second Waveform initialization at 40M, with its own predictive \(\mathcal V\)-information fit. The two Waveform fits have nearly the same prequential area but fall on opposite sides of seasonal na\"ive. Requential KL excludes message overhead; 2M counts teacher windows, with no matched student budget.}
 \label{fig:downstream-scores}
 \end{figure}
 
 \paragraph{Forecast accuracy at fixed budgets.}
-Positive Spearman correlations mean that higher scores or shorter distances accompany lower relative CRPS. In the original seed-zero comparison, the scores have aggregate correlations of \(0.00\) to \(0.24\); all paired generator-bootstrap intervals include zero (Figure~\ref{fig:downstream-scores}). Removing Chaotic post hoc raises the correlations. Mean within-task correlations range from \(-0.08\) to \(-0.05\) (Appendix~\ref{app:selection}). At 2M, prequential area and requential KL rank generators similarly (\(\rho=0.945\)).
+Positive Spearman correlations mean that higher scores or shorter distances accompany lower relative CRPS. In the original seed-zero comparison, the scores have aggregate correlations of \(0.00\) to \(0.24\); all paired generator-bootstrap intervals include zero (Figure~\ref{fig:downstream-scores}). Mean within-task correlations across all generators range from \(-0.08\) to \(-0.05\) (Appendix~\ref{app:selection}). Removing Chaotic post hoc raises the aggregate correlations. At 2M, prequential area and requential KL rank generators similarly (\(\rho=0.945\)).
 
 Maximizing prequential area chooses Chaotic at both budgets (relative CRPS \(1.171\) and \(1.285\)); maximizing requential KL also chooses Chaotic at 2M. Maximizing predictive \(\mathcal V\)-information chooses ETS (\(0.731\) and \(0.717\)).
 
 \paragraph{Three-seed replication.}
-A separate series covers 66 generator--budget--initialization combinations: eleven generators, two budgets and three seeds. Pairwise Spearman agreement across seeds for prequential area with an EMA endpoint is at least \(0.98\). Maximizing this area selects Chaotic, which loses to seasonal na\"ive in all six budget--seed comparisons; KernelSynth has the lowest aggregate relative CRPS in all six. After averaging scores and relative CRPS across seeds for each generator, Spearman correlations with negated relative CRPS at 2M and 40M are \(-0.06\) and \(-0.12\) for prequential area, and \(-0.19\) and \(-0.04\) for requential KL. All four generator-bootstrap intervals include zero (Appendix~\ref{app:seed-replication}).
+We train a fresh three-seed cohort with the archived Moirai-Small architecture and optimizer settings: eleven generators at two budgets give 66 runs. The lowest pairwise Spearman correlations between seeds at 2M and 40M are \(0.98\) and \(1.00\) for prequential area with an EMA endpoint, versus \(0.91\) and \(0.95\) for requential KL. Maximizing prequential area chooses Chaotic, which loses to seasonal na\"ive at both budgets for all three seeds. KernelSynth has the lowest aggregate relative CRPS in all six comparisons. After averaging scores and relative CRPS by generator across seeds, Spearman correlations with negated relative CRPS are \(-0.06\) and \(-0.12\) for prequential area and \(-0.19\) and \(-0.04\) for requential KL. All four bootstrap intervals include zero. Excluding Chaotic post hoc gives correlations of \(0.055\) to \(0.285\) (Appendix~\ref{app:seed-replication}).
 
 \paragraph{Similarity to observations before forecasting.}
-In the original cohort at 40M, the mean within-task correlations with forecast accuracy are \(0.473\) for 5-NN distance and \(0.411\) for MMD. Using histories from other dataset families while holding task errors fixed lowers these to \(0.129\) and \(0.154\); the pattern also holds at 2M. Appendix~\ref{app:selection} reports all five distances and the family-level sensitivity analysis.
+In the original cohort at 40M, the mean within-task correlations with forecast accuracy are \(0.473\) for 5-NN distance and \(0.411\) for MMD. Using histories from other dataset families while holding task errors fixed lowers these to \(0.129\) and \(0.154\); the pattern also holds at 2M. Table~\ref{tab:distance-controls} compares all five distances and reports uncertainty across dataset families.
 
 At 40M, selecting the closest generator gives relative CRPS of \(0.703\) by 5-NN distance and \(0.769\) by MMD. Cross-family validation chooses KernelSynth for every held-out family and gives \(0.639\). Figure~\ref{fig:selection} summarizes this exploratory comparison.
 
-\takeawaybox{Similarity before forecasting tracked forecast quality, but cross-family validation gave better forecasts in this benchmark. When real forecast outcomes are available, compare candidates on them directly.}
+\takeawaybox{All three information scores gave limited guidance on GIFT-Eval, and maximizing prequential area chose Chaotic, which lost to seasonal na\"ive. At 40M windows, validation on other real dataset families outperformed selection by nearest-neighbor similarity (relative CRPS 0.639 versus 0.703).}
 
 \begin{figure}[!t]
 \centering
@@ -263,18 +263,15 @@ In the original runs, increasing the budget from 2M to 40M improves held-out log
 \end{samepage}
 
 \paragraph{Measuring structure and measuring transfer.}
-Section~\ref{sec:area} shows how coding estimates can diverge from epiplexity. In the original runs, using the same training losses but replacing the averaged final predictor with raw weights cuts the median 40M prequential area by about half. Requential KL scores both models with EMA weights at each draw. Unequal fit quality in the history-aware and history-free models can independently bias predictive \(\mathcal V\)-information. These effects do not establish why the scores correlate weakly with GIFT-Eval accuracy.
+At 40M, replacing the averaged endpoint with raw weights halves the median prequential area while leaving training losses unchanged. Requential KL uses averaged weights for both models at every draw. Unequal fit quality with and without history can bias predictive \(\mathcal V\)-information. We cannot attribute the weak GIFT-Eval associations to any one of these effects.
 
-\paragraph{Cost of selecting a generator.}
-A screening score can save computation if it costs less than the pretraining runs it replaces and still selects accurate forecasters. The fixed-window comparison tests selection, not how much computation or real data the scores can save.
+\paragraph{Cost and scope.}
+A screening score must cost less than the training runs it avoids. We compare forecast accuracy, not savings in compute or real data, with one architecture and no model or corpus tuning at matched compute. Generator bootstrap intervals allow substantial associations. Only coding estimates and aggregate CRPS were replicated; predictive \(\mathcal V\)-information and per-task comparisons use the original cohort.
 
-\paragraph{Scope.}
-Both cohorts use one architecture and two budgets. The replication adds three-seed evidence for the coding estimates and aggregate forecast error. Predictive \(\mathcal V\)-information, the feature-distance comparison and per-task analyses use the original cohort. The experiments do not tune model or corpus size at matched compute.
-
-\takeawaybox{Short-run coding estimates tracked later gains on simulated data more closely than gains on real series. Before spending more on pretraining, check forecast accuracy on held-out real series at several initializations.}
+\takeawaybox{Short-run coding estimates tracked improvements on simulated data but had mean within-task correlations below 0.10 in magnitude with GIFT-Eval gains. Test whether extra pretraining improves forecasts on held-out real series across several initializations.}
 
 \section{Conclusion}
-On GIFT-Eval, forecast accuracy on other dataset families identified a stronger default generator than information scores or feature distances. The coding estimates remained weak guides even after averaging over three seeds. The counterexamples distinguish the structure a learner can extract from the dependencies that improve forecasts on a specific process. Compare candidates on held-out real series at the intended forecast horizon, and repeat across initializations before committing to a larger run.
+On GIFT-Eval, information scores computed on synthetic data gave little guidance for choosing a generator. Selecting by the highest prequential estimate picked Chaotic at both budgets and all three initializations, and its forecasts consistently lost to seasonal na\"ive. With 40 million training windows, validation on other real dataset families selected KernelSynth in every fold (relative CRPS 0.639 versus 0.703 for selection by nearest-neighbor similarity). Our counterexamples show that coding estimates can grow without bound even as forecasts converge to the true conditional law. For a new task, compare generators on held-out real series at the intended forecast horizon and repeat across initializations before scaling up.
 
 \clearpage
 \bibliography{references}

@@ -289,6 +289,11 @@ def draw(similarity, choice):
         z.axhline(2.5, color="#d7dee4", lw=.6, zorder=0)
         z.spines[["top", "right", "left"]].set_visible(False)
         z.set_axisbelow(True)
+    # Label the benchmark references in the panel as well as in the caption.
+    bx.text(.615, -.30, "Oracle", ha="center", va="center", fontsize=6.1, zorder=4,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": .45})
+    bx.text(1., -.30, "Naïve", ha="center", va="center", fontsize=6.1, zorder=4,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": .45})
     ax.set_yticklabels(labels)
     bx.set_yticklabels([])
     for row in similarity[similarity.method.isin(keys)].itertuples():
