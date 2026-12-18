@@ -27,7 +27,7 @@
 \maketitle
 
 \begin{abstract}
-We pretrain with eleven synthetic generators and evaluate without fine-tuning on GIFT-Eval, a benchmark of real time series. At fixed numbers of training windows, prequential and requential estimates of epiplexity correlate weakly with forecast accuracy, as does predictive \(\mathcal V\)-information, which measures how much observing the past helps prediction. Within tasks, forecasts tend to be more accurate when synthetic training data resemble real observations available before the first forecast. Yet choosing by forecast accuracy on other dataset families works better than choosing by similarity. These comparisons, based chiefly on one initialization per setting, give limited practical guidance for choosing a generator. Independently, we give a binary example in which both estimates of epiplexity grow without bound while epiplexity stays bounded. Under symmetry and model assumptions, two stationary processes can also agree on all three measures, yet their optimal forecasts have different expected log losses on the process with positive lag dependence. Estimating what a learner can extract from simulated data and identifying which dependencies improve real forecasts are separate problems.
+Can epiplexity guide the choice of synthetic data for zero-shot forecasting on real time series? On GIFT-Eval, prequential and requential estimates of epiplexity and predictive \(\mathcal V\)-information show weak associations with forecast accuracy. Similarity to real histories available before forecasting tracks accuracy within tasks, but choosing by forecast scores on other dataset families gives better forecasts in this benchmark. The comparisons primarily use one initialization per setting. We give a constant-data example in which both coding estimates grow without bound while epiplexity stays bounded. Under symmetry assumptions, processes with opposite lag dependence can agree on all three measures, yet their optimal forecasters incur different losses on the process with positive dependence. The results distinguish the structure a learner can extract from the structure that improves forecasts on real series.
 \end{abstract}
 
 \section{Introduction}
@@ -45,9 +45,9 @@ We compare eleven generators at matched budgets on GIFT-Eval and test whether si
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
 \setlength{\parsep}{0pt}
-\item In the primary runs, prequential and requential estimates of epiplexity and predictive \(\mathcal V\)-information show weak Spearman correlations with better GIFT-Eval forecasts (\(0.00\) to \(0.24\)). The single available seed repeat reveals substantial variation in forecast accuracy.
-\item On a fixed binary law with bounded epiplexity, the prequential area after \(N\) observations from that law can grow as \(\sqrt N\), and expected requential KL after \(M\) coded synthetic draws as \(M^{3/4}\). Another example matches all three scores while changing forecast loss on the same test process.
-\item Similarity to real observations before forecasting tracks accuracy within tasks. Using forecast scores on other dataset families to select generators gives lower relative CRPS.
+\item Across eleven generators, the three information scores give limited guidance for zero-shot forecasting on GIFT-Eval. The largest prequential estimate selects a generator that does worse than seasonal na\"ive at both training budgets.
+\item Similarity to real histories tracks forecast accuracy within tasks. Validating on other dataset families selects KernelSynth in every fold and gives lower relative CRPS than selecting by similarity.
+\item We identify two distinct limits: both coding estimates can diverge on constant data with bounded epiplexity, and even identical learning curves or information scores can coexist with different forecast errors on the same evaluation series.
 \end{enumerate}
 
 \section{Related work}
@@ -69,8 +69,7 @@ The prequential estimate of epiplexity, \(L_{\mathrm{preq}}(N)\), sums the log l
 \subsection{When prequential and requential estimates overstate epiplexity}
 
 \begin{proposition}\label{prop:joint-divergence}
-Let the data always equal one, and let the runtime budget admit a fixed program that outputs this sequence. There is a single learning rule, used without weight averaging, for which:
-\takeawaybox{\normalfont The prequential estimate of epiplexity is \(\Theta(\sqrt N)\) after \(N\) observations from the data distribution. The expected requential estimate of epiplexity (cumulative KL) is \(\Theta(M^{3/4})\) after \(M\) synthetic draws from the teacher, one per student update. Epiplexity remains \(O(1)\).}
+Let the data always equal one, and let the runtime budget admit a fixed program that outputs this sequence. For a single learning rule used without weight averaging, the prequential estimate of epiplexity is \(\Theta(\sqrt N)\) after \(N\) observations from the data distribution. The expected requential estimate of epiplexity (cumulative KL) is \(\Theta(M^{3/4})\) after \(M\) synthetic draws from the teacher, one per student update. Epiplexity remains \(O(1)\).
 \end{proposition}
 
 \paragraph{Requential estimate.}
@@ -94,8 +93,10 @@ A final predictor that lowers expected loss adds to the gap. With the training l
 
 \paragraph{A stochastic forecast.}
 In a fixed one-step process, each observation copies one bit and adds a fresh fair bit. Forecasters that predict the fresh bit by its running frequency converge to the true conditional law.
-\takeawaybox{On this fixed process, the prequential estimate divided by \(\log N\) and the requential estimate divided by \(\log M\) converge in \(L^1\) to \(1/2\) and \(1\), respectively. Conditional epiplexity stays bounded.}
+On this fixed process, the prequential estimate divided by \(\log N\) and the requential estimate divided by \(\log M\) converge in \(L^1\) to \(1/2\) and \(1\), respectively. Conditional epiplexity stays bounded.
 There are no resets or weight averaging. The requential limit holds for both cumulative KL and the sampled log ratios. With update weights \(t^{-1/2}\), the expected prequential estimate instead grows as \(\sqrt N/4\), while about \(16\%\) of runs have a negative estimate in the limit. Appendix~\ref{app:stochastic-estimates} proves both statements.
+
+\takeawaybox{Even on data consisting entirely of ones, prequential and requential estimates can grow without bound while epiplexity stays bounded. A high coding estimate can reflect how a forecaster learned, even when the data have a short description.}
 
 \section{The predictive value of a model description}\label{sec:value}
 
@@ -120,8 +121,6 @@ The full area from zero to \(n\) equals \(c(q_n^\star)\). For independent window
 \end{proposition}
 
 The proof is deferred to Appendix~\ref{app:proof-area}.
-
-\takeawaybox{At each \(t\), choose a forecaster that minimizes description length plus expected data codelength. Write \(L_\star(t)\) for the resulting forecaster's expected log loss on a fresh window from \(P\). The area between \(L_\star(t)\) and the final loss \(L_\star(N)\) from \(0\) to \(N\) equals the final forecaster's description length minus the shortest description length in the class. For independent windows, the expected discrete prequential area replaces the integral with its left-endpoint sum, adding between zero and \(L_\star(0)-L_\star(N)\).}
 
 \subsection{The value of a forecast on a new series}
 
@@ -152,8 +151,6 @@ The laws \(P\) and \(Q\) may differ in the distribution of \(C\), but share \(Y\
 The derivation is given in Appendix~\ref{app:proof-savings}.
 
 Here \(r_j^D\) is the expected log-loss reduction per nat spent describing the additive term \(f_j(C)\).
-\takeawaybox{In the additive Gaussian model, omitting \(f_j(C)\) raises expected log loss by \(\E_D[f_j(C)^2]/(2\sigma^2)\). The penalty can change when the distribution of histories changes, even though the conditional distribution of \(Y\) given \(C\) stays fixed.}
-
 \subsection{Different gains with the same learning curve}
 
 Including \(j\) changes the training objective by \(s_j-t a_j^P\). The selected set at time \(t\) is therefore
@@ -178,8 +175,6 @@ If the class of training laws realizes every permutation of the training savings
 
 The proof is deferred to Appendix~\ref{app:proof-range}.
 
-\takeawaybox{In the additive Gaussian model, identical pretraining loss curves can add different sets of \(k\) terms. Under one fixed evaluation law \(Q\), those sets can yield the largest and smallest possible reductions in expected log loss from adding \(k\) terms.}
-
 \subsection{Optimal transfer at a given description length}
 
 \begin{theorem}\label{thm:transfer}
@@ -195,7 +190,7 @@ The proof is deferred to Appendix~\ref{app:proof-transfer}.
 
 The same ordering is optimal for CRPS if the additive terms are jointly Gaussian under \(Q\) and all forecasts use variance \(\sigma^2\) (Appendix~\ref{app:crps}).
 
-\takeawaybox{The additive terms selected under the training law \(P\) also minimize expected log loss under the evaluation law \(Q\) among subsets of the same cost or less, provided both laws rank terms alike by expected log-loss reduction per nat of description.}
+\takeawaybox{Even under optimal coding, a learning curve can reveal description cost without revealing which patterns were learned. When the distribution of histories changes, models with the same pretraining curve can differ in forecast accuracy.}
 
 \subsection{Opposite lag dependence with the same information measures}
 \label{sec:temporal}
@@ -204,7 +199,9 @@ Here the history has the same marginal law in both processes, but the forecast l
 
 Negating every other block of \(\ell\) observations exchanges the two processes. If the learner's predictions transform with the pairs, pre-update losses and prequential areas agree under this coupling; the requential KL also agrees for equivariant teachers and students run with matching updates. If the family realizes the marginal and conditional laws, predictive \(\mathcal V\)-information is \(-\tfrac12\log(1-a^2)\) nats under both signs. Appendix~\ref{app:proof-sign-symmetry} specifies the symmetry and gives the proof.
 
-\takeawaybox{For these single-observation inputs, the two signs can give identical prequential area, requential KL and predictive \(\mathcal V\)-information. On the positive-coefficient process, using the negative coefficient raises expected log loss by \(2a^2/(1-a^2)\) nats per forecast.}
+For these inputs, using the negative coefficient on the positive-coefficient process raises expected log loss by \(2a^2/(1-a^2)\) nats per forecast.
+
+\takeawaybox{Under symmetric learning rules, processes with opposite lag dependence can agree on both coding estimates and predictive V-information. A forecast based on negative dependence incurs higher log loss on the positive-dependence process; check which relationship holds before transferring.}
 
 Histories longer than \(\ell\) can contain observed lag-\(\ell\) pairs that help infer the sign. Appendix~\ref{app:proof-sign-penalty} quantifies this for rules that choose between the two forecasts.
 
@@ -215,7 +212,7 @@ Histories longer than \(\ell\) can contain observed lag-\(\ell\) pairs that help
 We use the eleven synthetic generators studied by \citet{nagpal2026}, including randomly composed Gaussian-process kernels (KernelSynth), chaotic trajectories and an Ornstein--Uhlenbeck process with regime switches. We fit the same variant of Moirai-Small \citep{woo2024} to each generator at two and forty million training windows (2M and 40M). For each generator, the two runs share their initial weights and early examples. Forecasts use the final averaged weights without fine-tuning on 55 short-horizon GIFT-Eval tasks \citep{aksu2024}. Each task specifies a dataset, sampling frequency and forecast horizon. Seed zero is the primary comparison; only Waveform at 40M has a second initialization. We measure probabilistic accuracy by log loss and by the continuous ranked probability score (CRPS) \citep{gneiting2007} relative to a seasonal na\"ive forecast. Appendix~\ref{app:details} gives the protocol.
 
 \paragraph{Scores for choosing a generator.}
-We compute the prequential estimate from the same forecaster that we evaluate on real series. We obtain the requential estimate and predictive \(\mathcal V\)-information from separate training runs on simulated data and pair each score with the forecast results for the same generator, training budget and initialization. The similarity rule uses only real observations available before the first evaluation forecast. It compares each real history with equally long synthetic windows using 22 time-series summaries (catch22) \citep{lubba2019catch22}. Figure~\ref{fig:similarity-method} illustrates the distance to the fifth-nearest synthetic window. We also compare the distributions of the summaries using Gaussian maximum mean discrepancy (MMD) \citep{gretton2012mmd}.
+We compute the prequential estimate from the same forecaster that we evaluate on real series. Predictive \(\mathcal V\)-information uses separate fits at matched budgets. Requential KL uses separate teacher and student runs at the 2M-window teacher budget only. Recovery uses teacher windows without updating the student, so student window counts may differ by generator. The similarity rule uses only real observations available before the first evaluation forecast. It compares each real history with equally long synthetic windows using 22 time-series summaries (catch22) \citep{lubba2019catch22}. Figure~\ref{fig:similarity-method} illustrates the distance to the fifth-nearest synthetic window. We also compare the distributions of the summaries using Gaussian maximum mean discrepancy (MMD) \citep{gretton2012mmd}.
 
 \begin{figure}[!ht]
 \centering
@@ -244,17 +241,17 @@ On the 40M runs, the mean within-task Spearman correlations with forecast accura
 
 At 40M, selecting the closest generator gives geometric mean CRPS ratios of \(0.703\) (fifth-neighbor distance) and \(0.769\) (MMD). Selection by forecast accuracy on other dataset families chooses KernelSynth for every held-out family and gives \(0.639\). The similarity analysis is exploratory.
 
-\takeawaybox{Compare candidate forecasters by relative CRPS on held-out real series at the intended frequency and horizon. Here, selecting a generator by forecast performance on other dataset families gave lower relative CRPS than selecting by similarity to the observations available before forecasting.}
+\takeawaybox{Similarity to real histories tracked forecast quality, but validation on other dataset families gave better forecasts in this benchmark. When real forecast outcomes are available, compare candidates on them directly.}
 
 \section{Discussion}
 
 \begin{samepage}
 \paragraph{Gains from additional pretraining.}
-Keeping the generator fixed and increasing the budget from 2M to 40M improves log loss on fresh draws from all eleven generators. The prequential and requential estimates from the 2M runs are strongly associated with these gains on simulated series (Spearman \(0.945\) and \(0.864\)). On real series, longer training lowers log loss on about two thirds of generator--task pairs, but each generator improves both log loss and CRPS on some tasks and worsens both on others. The mean within-task correlations between the short-run coding estimates and gains have magnitude below \(0.10\) on GIFT-Eval. Appendix~\ref{app:results} shows the paired runs and a held-out loss baseline.
+Keeping the generator fixed and increasing the budget from 2M to 40M improves log loss on fresh draws from all eleven generators. The prequential and requential estimates from the 2M runs are strongly associated with these gains on simulated series (Spearman \(0.945\) and \(0.864\)). On real series, longer training lowers log loss on about two thirds of generator--task pairs, but each generator improves both log loss and CRPS on some tasks and worsens both on others. The mean within-task correlations between the short-run coding estimates and gains have magnitude below \(0.10\) on GIFT-Eval. Early improvements in held-out log loss correlate at least as strongly with later gains on simulated data in these runs and show little association with gains on real series (Appendix~\ref{app:results}).
 \end{samepage}
 
 \paragraph{Measuring structure and measuring transfer.}
-Prequential area scores raw weights before each batch and uses EMA weights for the final held-out loss. Replacing that endpoint with the raw final weights reduces the area by a median of about half across the 40M runs: the change is \(N\) times the difference in held-out loss per window (Appendix~\ref{app:details}). Requential KL instead compares the EMA weights of the teacher and student at each draw. Even for an exact description cost, Theorem~\ref{thm:transfer} relates target gains to the ordering of functions by savings per nat. Our catch22 distances provide a separate check of how closely simulated windows resemble observations available before forecasting the real series.
+Prequential area scores raw weights before each batch and uses EMA weights for the final held-out loss. Replacing that endpoint with the raw final weights reduces the area by a median of about half across the 40M runs: the change is \(N\) times the difference in held-out loss per window (Appendix~\ref{app:details}). Requential KL instead compares the EMA weights of the teacher and student at each draw. The theory separates errors in estimating epiplexity from differences in which patterns improve real forecasts. It does not establish which mechanism drives the weak correlations on GIFT-Eval.
 
 \paragraph{Cost of selecting a generator.}
 A screening score would pay off if it costs less to compute than the pretraining runs it allows us to skip, while still choosing models that forecast held-out real series accurately. Our fixed-window comparison tests whether the scores guide generator selection. It does not measure how much real data the synthetic windows could replace or how much computation the scores could save.
@@ -262,8 +259,10 @@ A screening score would pay off if it costs less to compute than the pretraining
 \paragraph{Scope.}
 We study one architecture, two window budgets and one primary initialization per generator. The 40M Waveform repeat keeps the area close (1,061 and 1,064 million nats), yet the geometric mean relative CRPS changes from 1.37 to 0.97. The largest difference is on five-minute Bitbrains RND; this single repeat cannot quantify variability across seeds. Broader seed repeats and tuning model and corpus size at matched compute remain open.
 
+\takeawaybox{Short-run coding estimates tracked later gains on synthetic data more closely than gains on real series. Before scaling up a generator, check real-series performance at several initializations; one near-unchanged coding estimate can accompany substantially different forecast accuracy.}
+
 \section{Conclusion}
-We compared eleven synthetic generators for forecasting real time series without fine-tuning. At fixed numbers of training windows, the prequential and requential estimates of epiplexity and predictive \(\mathcal V\)-information had weak Spearman correlations with forecast accuracy on GIFT-Eval. Similarity to the observations available before forecasting tracked accuracy more closely within tasks. Still, using forecast results on other real dataset families to select generators yielded lower relative CRPS than choosing by similarity. We also give a binary example with bounded epiplexity in which a fixed learning rule, without weight averaging, makes both prequential area and expected requential KL overestimate epiplexity by unbounded amounts as training length increases.
+Selecting synthetic data for real forecasting requires evidence that what a model learns will improve forecasts on the series of interest. On GIFT-Eval, validation on other dataset families identified a stronger default generator than either simulated information scores or feature similarity. Our counterexamples show why this distinction matters: coding estimates can grow on simple data, and processes with identical information scores can yield forecasters with different expected losses on the same evaluation series. Compare candidates on held-out real series at the intended forecast horizon, and repeat across initializations before committing to a larger run.
 
 \clearpage
 \bibliography{references}
