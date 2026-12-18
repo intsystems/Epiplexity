@@ -1,113 +1,142 @@
 # episynth: A Python Library for Epiplexity Estimation and Synthetic Time Series Generation
 
-[Read the report](main.pdf) · [LaTeX source](main.tex) · [Companion analysis](../article/README.md) · [Current manuscript](../cpal2027/README.md)
+[Read the report](main.pdf) · [LaTeX source](main.tex) · [Library documentation](../../doc/source/index.rst) · [Forecasting study](../cpal2027/README.md)
 
-Can a learning curve help choose a synthetic generator for forecast pretraining?
-Sections 1–2 introduce epiplexity and work through the prequential estimate
-on 256 Waveform windows. Section 3 shows how predictive V-information
-measures the gain from seeing the past and how requential coding measures
-the cost of teaching a student. Section 4 compares all three measurements
-with real forecasting performance across eleven generators.
+**episynth** generates synthetic series and runs coding-based estimates of
+epiplexity on univariate forecasting tasks. It also estimates predictive
+V-information, the gain in predictive log loss from access to history. The
+report documents the source and window interfaces, an end-to-end CPU example,
+the estimator outputs, and checks against a known likelihood.
 
-Section 5 introduces the implemented generators and shows how to run
-the example on Chaotic (Lorenz and Mackey–Glass trajectories).
-Sections 6–8 cover matched training runs, the Ornstein–Uhlenbeck likelihood
-reference, validation, and how to evaluate a generator of your own.
-The [meeting notebook] runs all three estimators on CPU and includes the archived CRPS comparisons.
+## Start with the CPU example
 
-[meeting notebook]: ../../experiments/demos/demo_estimators.ipynb
+Clone the repository and install the package. From its root:
 
-## Build the PDF
+~~~sh
+python -m pip install -e .
+python -m episynth.train \
+    --config publications/technical_report/examples/prequential.json \
+    --out build/waveform-cpu
+~~~
 
-With pdfLaTeX and BibTeX installed, run from this directory:
+The input configuration generates 256 Waveform training windows, with 16 or
+32 history points followed by 16 target points. It scores the final EMA
+predictor on 128 independent windows. The published CPU run returned
+approximately 1,484.53 bits for the prequential excess (5.80 bits/window).
+Use a new output path for a new run. Use the same path with matching settings
+only to continue an existing run.
 
-```console
-python build_report.py
-```
+Recompute the score without training:
 
-The build reads the committed figures and test counts. It checks the
-eight-page budget, cross-references, and text overflow, and records source
-and PDF hashes in [data/build_verification.json](data/build_verification.json).
-Source hashes use LF line endings so that LF and CRLF checkouts agree.
-The report shares the prequential transfer figure and the cross-method
-correlation table with the earlier research article.
+~~~python
+from episynth.estimators.prequential import PrequentialEstimator
 
-## Reproduce the measurements and validation
+result = PrequentialEstimator(variant="ema").from_run_dir("build/waveform-cpu")
+print(result["model_part_bits"])
+~~~
 
-The published CPU examples used 64-bit Windows, Python 3.12.13, and PyTorch 2.8.0+cpu.
-The project’s development lock currently selects a different PyTorch version.
-The [Windows CPU requirements] pin the report dependencies and their transitive versions for a fresh installation.
-The original run recorded only a subset of the installed versions in [data/example_results.json](data/example_results.json).
+To use a different generator with the same settings, add
+`--set data.generator=chaotic` and give that run a separate output path.
+For a selection of supported sources and options, see the
+[generator catalog](../../doc/source/generators.rst).
+The requential and V-information examples use [their own configurations](../../experiments/demos/);
+their budgets and window lengths are not identical to this quickstart.
 
-From the repository root in PowerShell, with Python 3.12.13 and uv installed:
+## Reproduce the examples and checks
 
-```powershell
+Install the development extras and start in the repository root:
+
+~~~sh
+python -m pip install -e '.[dev]'
+python publications/technical_report/reproduce.py
+~~~
+
+The script creates a new directory under `build/report_demo/` and prints its
+path. To choose the directory explicitly, pass `--run-root PATH` with a path
+that does not yet exist. This avoids reusing a training run when reproducing
+the report. The report's checked-in evidence and figure are left intact.
+The output includes the three example runs, a JSON summary with versions and
+configuration hashes, an updated figure, and the local test output. Use
+`--skip-checks` to skip the test suite while running the examples and plotting.
+
+In the original archived evidence, the CPU runtime was Windows with Python
+3.12.13, PyTorch 2.8.0+cpu, NumPy 2.2.6, and Pydantic 2.12.3. The
+[Windows CPU requirements](requirements-win-cpu.txt) pin those dependencies
+and support packages. To reproduce that environment in PowerShell:
+
+~~~powershell
 uv venv --python 3.12.13 .venv-report
 uv pip sync --python .venv-report/Scripts/python.exe --torch-backend cpu publications/technical_report/requirements-win-cpu.txt
 uv pip install --python .venv-report/Scripts/python.exe --no-deps -e .
 .venv-report/Scripts/python.exe publications/technical_report/reproduce.py
-```
+~~~
 
-[Windows CPU requirements]: requirements-win-cpu.txt
-[GIFT-Eval]: https://huggingface.co/datasets/Salesforce/GiftEval
-[Moirai-Small]: https://huggingface.co/Salesforce/moirai-1.1-R-small
+The numerical values describe the archived run; fresh arithmetic and model
+runs may differ across runtimes. The tests in `reproduce.py` run without
+the GIFT-Eval dataset and the published Moirai weights. For those integration
+tests, use Linux with `GIFT_EVAL_DIR` set to the [GIFT-Eval snapshot][gift]
+and `MOIRAI_SMALL_DIR` set to a directory containing the
+[Moirai-Small weights][moirai], then run `python -m pytest tests/episynth -q -rs`.
 
-The [example runner](run_examples.py) uses the [prequential](examples/prequential.json),
-[requential](../../experiments/demos/requential.json), and
-[V-information](../../experiments/demos/v_information.json) configurations.
-It checks the prequential decomposition and paired test loss difference from
-saved vectors, requential KL and overhead totals from per-step records, and
-the OU reference at two quadrature resolutions. The CPU run directories are
-under `build/report_demo`.
-
-The reproduction script runs the CPU suite with both external asset variables cleared, then regenerates the three report figures.
-Use `--skip-checks` to keep the recorded test outcomes while refreshing examples and figures.
-The published Windows run had 334 passes and five skips.
-Three checks require POSIX file locking, one requires the GIFT-Eval snapshot, and one requires Moirai-Small weights.
-
-For the full suite, use Linux with the development environment installed.
-The integration checks read `m4_hourly` and `bizitobs_l2c/H` from [GIFT-Eval] and `model.safetensors` from [Moirai-Small].
-
-```bash
-export GIFT_EVAL_DIR=/path/to/GiftEval
-export MOIRAI_SMALL_DIR=/path/to/Moirai-Small  # contains model.safetensors
-uv run --no-sync pytest tests/episynth -q -rs
-```
-
-## Evaluate the demo checkpoint on CPU
-
-After the prequential example finishes, run the following from the repository root with the GIFT-Eval snapshot available:
-
-```bash
-python -m episynth.evaluation.run --data "$GIFT_EVAL_DIR" --model moirai \
-    --checkpoint build/report_demo/prequential/ckpt_1.pt --weights ema \
-    --patch-size 8 --context-max 32 --horizon-max 64 --device cpu \
-    --configs m4_hourly --out build/report_demo/eval_m4_hourly
-```
-
-The evaluator writes one configuration row to `build/report_demo/eval_m4_hourly/summary.csv`.
-This checkpoint accepts eight-point patches and at most 16 tokens.
-The command uses four context tokens and eight forecast tokens, enough to score the 48-point M4 hourly horizon.
-
-| Artifact | Evidence |
+| Evidence | Files or steps |
 | --- | --- |
-| [data/example_results.json](data/example_results.json) | Numerical example results, configuration hashes, and environment |
-| [data/test_results.json](data/test_results.json), [data/pytest_output.txt](data/pytest_output.txt) | Per-test outcomes and skip reasons |
-| [data/check_summary.tex](data/check_summary.tex) | Component counts used in the validation table |
-| [figures/architecture.pdf](figures/architecture.pdf) | CPU and archived Waveform series with their selected forecast windows |
-| [figures/execution.pdf](figures/execution.pdf) | Pre-update training losses and final checkpoint evaluation |
-| [figures/demo_loss.pdf](figures/demo_loss.pdf) | Learning curves and cumulative excess loss for the CPU and archived runs |
-| [Shared transfer figure](../article/figures/transfer_results.pdf) | Geometric-mean CRPS ratios for eleven generators at both budgets |
-| [Shared coding table](../article/data/coding_correlation_table.tex) | Full-set rank associations with archived CRPS for all three measurements |
+| Prequential replay | `window_loss.f32` and the final `heldout_ema_1.f32` (or its raw counterpart), plus metadata for checking counts |
+| Predictive V-information replay | `v_information.json` and paired `test_unconditional.f32` and `test_conditional.f32` |
+| Requential direct audit | Per-step costs and aggregate fields in `estimator_result.json`; these are estimates rather than payload bits |
+| ORC decoder replay | `indices.bin` and the shared inputs, seeds and settings described in the [measurement guide](../../doc/source/measurements.rst) |
+| Published values and checks | [example results](data/example_results.json), [recorded test results](data/test_results.json), and [pytest output](data/pytest_output.txt) |
 
-The archived Waveform panels use the committed configuration, batch means,
-and held-out EMA score in the [run directory](../../experiments/episynth/series2_2026-10-19/runs/s2_waveform/).
-The [run archive](../../experiments/episynth/README.md) describes the
-separately distributed loss vectors and checkpoints. The
-[article analysis](../article/analyze_runs.py) reconstructs linear areas
-from the committed batch means.
+[gift]: https://huggingface.co/datasets/Salesforce/GiftEval
+[moirai]: https://huggingface.co/Salesforce/moirai-1.1-R-small
 
-The [measurement guide](../../doc/source/measurements.rst) documents the
-entry points, result fields, and units. The
-[extension guide](../../doc/source/extending.rst) describes how to load an
-external estimator in the same process as the training CLI.
+## Use already prepared observations
+
+The library's `Corpus` command stores the output of a registered generator.
+For existing observations, the [observed rows example](examples/observed_rows.py)
+shows a separate Python adapter. Prepare two `.npy` arrays of finite univariate
+rows with the same length (at least 12), split by original series or by
+non-overlapping raw time intervals before forming rows:
+
+~~~sh
+python publications/technical_report/examples/observed_rows.py \
+    --train train.npy --heldout heldout.npy --out build/observed-rows
+~~~
+
+The script makes one seeded training or held-out forecast window per row,
+predicts four points from eight, and checks that the saved losses recover
+the prequential estimate. It records the two input hashes. The script cannot
+verify that differently named files were split from disjoint raw data; the
+caller supplies that split and handles missing data and time alignment.
+
+The adapter was verified on two non-overlapping periods from the
+[annual sunspot observations](https://www.statsmodels.org/stable/datasets/generated/sunspots.html):
+1700–1827 (eight 16-year training rows) and 1945–2008 (four held-out rows).
+The observations are not bundled with the example.
+
+## Evaluate a checkpoint on GIFT-Eval
+
+After the Waveform quickstart, with the external benchmark snapshot available:
+
+~~~sh
+python -m episynth.evaluation.run --data "$GIFT_EVAL_DIR" --model moirai \
+    --checkpoint build/waveform-cpu/ckpt_1.pt --weights ema \
+    --patch-size 8 --context-max 32 --horizon-max 64 --device cpu \
+    --configs m4_hourly --out build/eval-m4-hourly
+~~~
+
+The evaluator writes one configuration row to `build/eval-m4-hourly/summary.csv`.
+The checkpoint accepts eight-point patches and at most 16 tokens. This
+command uses four context tokens and at most eight forecast tokens, enough
+for M4 hourly's 48-point forecast horizon. The optional evaluation command
+is separate from estimating epiplexity on the series used to train the model.
+The [forecasting study](../cpal2027/README.md) gives the larger experiment.
+
+## Build the report PDF
+
+With pdfLaTeX and BibTeX, run `python build_report.py` from this directory.
+The build uses the checked-in [Waveform figure](figures/waveform_quickstart.pdf),
+checks the eight-page limit, cross-references and overflow, and records PDF
+and source hashes in [data/build_verification.json](data/build_verification.json).
+With the library and Matplotlib installed, `python make_plots.py` regenerates
+the figure from the archived example JSON; `--results` and `--out` select
+fresh evidence and a separate output directory.

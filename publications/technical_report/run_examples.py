@@ -1,5 +1,6 @@
 """Run the report's CPU examples and verify their saved measurements."""
 
+import argparse
 import hashlib
 import importlib.metadata
 import json
@@ -13,12 +14,27 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from reproduce import reserve_run_root
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def main():
+def repository_revision():
+    if not (ROOT / ".git").exists():
+        return None
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+            check=True, text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return revision.stdout.strip()
+
+
+def main(run_root=None):
     from episynth.checks.ou_bayes import (
         exact_window_nll,
         phi_nodes,
@@ -29,8 +45,8 @@ def main():
     from episynth.generators import GENERATORS
     from episynth.windows import WindowSpec, window_batch
     torch.set_num_threads(4)
-    work = ROOT / "build" / "report_demo"
-    work.mkdir(parents=True, exist_ok=True)
+    work = reserve_run_root(run_root)
+    print(f"CPU example output: {work}", flush=True)
     configs = {
         "prequential": HERE / "examples" / "prequential.json",
         "v_information": ROOT / "experiments" / "demos" / "v_information.json",
@@ -140,8 +156,6 @@ def main():
         .astype(float)
         .mean()
     )
-    data = HERE / "data"
-    data.mkdir(exist_ok=True)
     result = {
         "examples": outputs,
         "ou_reference": oracle,
@@ -160,6 +174,7 @@ def main():
             "recomputed_requential_totals": True,
             "ou_quadrature_convergence": True,
         },
+        "git_revision": repository_revision(),
         "python": sys.version,
         "platform": platform.platform(),
         "packages": {
@@ -171,7 +186,7 @@ def main():
             for k, v in configs.items()
         },
     }
-    (data / "example_results.json").write_text(
+    (work / "example_results.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8"
     )
     print(
@@ -181,4 +196,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-root", type=Path, help="New directory for CPU example outputs.")
+    args = parser.parse_args()
+    main(args.run_root)
